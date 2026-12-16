@@ -38,6 +38,8 @@ SHOWHTML=/path/to/showhtml node --experimental-vm-modules research/gr/check_scri
 export SHOWHTML=/path/to/showhtml
 python3 research/gr/static_pages.py /path/to/compiler/output "$SHOWHTML/ct/modules"
 python3 research/gr/deploy_preview.py
+python3 research/gr/all_parts.py --apply
+python3 research/gr/check_parts.py
 python3 research/gr/test_preview.py
 ```
 
@@ -47,4 +49,15 @@ python3 research/gr/test_preview.py
 export REPORT_DIR="$(mktemp -d)"
 STATIC_ONLY=1 python3 research/gr/endurance.py
 python3 research/gr/summarize.py "$REPORT_DIR"
+```
+
+## 部位受击及三语界面
+
+维护者可编辑 `research/gr/ui.tsv` 和 `research/gr/monsters.tsv` 两份以竖线分隔的中日英词表，重新运行批量装配脚本。装配时需要本地部署和对应资源。界面支持切换语言，图鉴负责编辑部位名称，战斗面板内直接展开部位列表。实测范围见[部位测试](docs/coverage.md#部位硬直与语言切换)。
+
+```sh
+python3 research/gr/test_parts.py
+export REPORT_DIR="$(mktemp -d)"
+STATIC_ONLY=1 HIT_PARTS=1 FRAMES=36 python3 research/gr/endurance.py
+python3 research/gr/check_parts.py "$REPORT_DIR"
 ```

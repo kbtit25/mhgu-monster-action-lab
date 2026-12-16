@@ -17,6 +17,7 @@ const sideProvider=async page=>{const stem='side_'+page.toString(16),read=x=>uz(
  return mod
 }const r=await fetch('http://127.0.0.1:18105/page/'+metadata.startTick+(metadata.snapshotTag||'')+'/'+page.toString(16));if(!r.ok)throw Error(stem+' HTTP '+r.status);return {bytes:await r.arrayBuffer(),sourceSha256:r.headers.get('X-Source-SHA256'),validSha256:r.headers.get('X-Valid-SHA256')}}const info=JSON.parse(read('.json'));return {bytes:read('.wasm'),sourceSha256:info.sha256,validSha256:info.valid_sha256}}
 let src=get('engine').toString()
+if(process.env.PART_DIR)src=uz(fs.readFileSync(process.env.PART_DIR+'/'+(ex?m.slice(3):'ct-'+m)+'.gz')).toString()
 if(process.env.STACK_BYTE){
  const code=fs.readFileSync(new URL('./collision_stack.js',import.meta.url),'utf8').replace('page+j,0','page+j,'+Number(process.env.STACK_BYTE))
  src=src.replace('if(loaded!==',code+'if(loaded!==')
@@ -27,8 +28,14 @@ try{
  const e=await createEngine({metadata,wasmBytes:get('aiwasm'),snapshotGzip:new Uint8Array(s),sideProvider,experimentalUnitManager:true})
  e.setFlatSeed(+seed);e.setDown(false);e.listenRange(true,true)
  let pos=e.snapshot().monster_position,ground=html.includes('offsets=[initial.monster_position[0],0,')?0:pos[1],last='',n=0,air=0
+ const slots=process.env.HIT_PARTS?e.partState().parts.filter(x=>x.hp>0):null
+ if(slots&&process.env.ONLY_SLOT)slots.splice(0,slots.length,...slots.filter(p=>p.id===+process.env.ONLY_SLOT))
+ if(slots){trace.slots=slots.map(x=>x.id);trace.hits=[]}
  for(let i=0;i<+N;i++){
-  const {frame:f}=await e.advance(i%100===0?[pos[0],ground,pos[2]+850]:undefined,i>=350&&i<390&&i%5===0)
+  const slot=slots&&i%4===2?slots[(i-2)/4]:null
+  const before=slot&&e.partState()
+  const {frame:f}=await e.advance(i%100===0?[pos[0],ground,pos[2]+850]:undefined,slot?{part:slot.id}:i>=350&&i<390&&i%5===0)
+  if(slot){const state=e.partState();trace.hits.push([slot.id,before.parts[slot.id].hp,state.parts[slot.id].hp,state.mask,state.reaction])}
   pos=f.monster_position
   if(!pos.every(Number.isFinite))throw Error('nonfinite position')
   const a=f.action.slice(0,2).join(':')

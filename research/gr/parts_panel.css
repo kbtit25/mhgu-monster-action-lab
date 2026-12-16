@@ -1,0 +1,28 @@
+#partBox{margin-top:6px;border-top:1px solid #527070;padding-top:5px;font-size:12px;line-height:1.55}
+#partBox summary{cursor:pointer;color:#9cddd4;padding:3px 0}
+#partBox button,#partBox input{font:inherit;border:1px solid #517077;min-width:0;width:100%;padding:6px;margin:2px 0;overflow-wrap:anywhere}
+#partBox #partChoice{text-align:left;background:#192c34;padding-right:25px;position:relative}
+#partChoice:after{content:'▾';position:absolute;right:8px;top:4px;color:#9cddd4;font-size:16px}
+#partChoice[aria-expanded=true]:after{content:'▴'}
+#partList{max-height:min(190px,26vh);overflow:auto;overscroll-behavior:contain}
+#partList button{text-align:left;background:#172630}
+#partList button[aria-pressed=true]{background:#126c66}
+#partBox .partEdit{display:flex;gap:3px;align-items:center}
+#partBox #partSave{width:auto;flex:none}
+#partBox #partHit{background:#975328;color:white}
+#partBox button:disabled{opacity:.55}
+#partResult{white-space:pre-line;color:#ffd399}
+#partLive{color:#a1dfd6}
+#languages{display:flex;gap:2px;align-items:center;margin:0 0 6px;flex-wrap:wrap}
+#languages button,body.ranging #languages button{font:12px system-ui;flex:none;width:auto;cursor:pointer;padding:4px 8px;border-radius:5px;background:#203439;border:1px solid #466263;color:#cee0e1;margin:0}
+#languages button[aria-pressed=true]{background:#126c66;color:white;border-color:#7ccabe}
+#panel{overflow:auto;overscroll-behavior:contain}
+body.ranging #panel:has(#partBox[open]){top:58px;left:10px;bottom:auto;right:auto;max-height:62vh}
+#panel:has(#partHit){top:54px;max-height:calc(100dvh - 76px);padding:10px}
+#panel:has(#partHit) #partHit{display:block}
+#panel:has(#partHit) button{margin-block:2px}
+html[lang=en] #forecast,html[lang=en] #range-toggle,html[lang=en] #jmr-monitor-button{font-size:12px;padding:7px}
+html[lang=en] #range-toggle{right:112px}
+html[lang=en] body:has(#range-toggle) #forecast{right:187px}
+html[lang=en] #forecast{right:112px}
+@media(max-width:620px){body:not(.ranging) #panel:has(#partHit){max-height:calc(100dvh - 215px);width:min(340px,calc(100vw - 28px))}}

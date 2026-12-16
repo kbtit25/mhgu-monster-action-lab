@@ -78,3 +78,5 @@ AI 指针取自 actor+0x1428。0x98314 登记耐久跨越阈值的位图。原�
 - 预判遇到条件 0x0b 时，0x710d4 可返回局部 X/Z 距离参照点。巨兽、狞猛化巨兽、银岭和岩龙的页面可读取该表。偏心圆跨过扇区时只划分能确定的部分。点查使用预演保存的决策帧，猎人移动、伤害或转身可能改变实际到达的现场。
 
 实现见 [区域表](../research/gr/area_binding.py)、[场地对象](../research/gr/pickup.js)、[距离参照点](../research/gr/offset.js) 和 [预判](../research/gr/forecast.mjs)。
+
+批量接入由 [all_parts.py](../research/gr/all_parts.py) 完成。所有条目都在缺少掉落对象时使用上述补入逻辑，硬直沿用 [金雷公输入](../research/jlg/parts/hit.js)。通用版不读金雷公专用电量字段。详见[批量输入结果](coverage.md#部位硬直与语言切换)。

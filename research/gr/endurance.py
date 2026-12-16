@@ -8,7 +8,7 @@ out.mkdir(exist_ok=True)
 rows=json.loads((root/'ct/catalog.json').read_text())
 def run(row):
  slug=row['slug']
- if slug in ['lsl','hl4','gtl','gtlxc'] or (sys.argv[1:] and slug not in sys.argv[1:]):return
+ if (not os.getenv('HIT_PARTS') and slug in ['lsl','hl4','gtl','gtlxc']) or (sys.argv[1:] and slug not in sys.argv[1:]):return
  target=out/(('ex-' if row['type']=='超特' else '')+slug+'.json')
  if target.exists() and not sys.argv[1:]:return
  m=slug if row['url'].startswith('/ct/') else '../'+slug

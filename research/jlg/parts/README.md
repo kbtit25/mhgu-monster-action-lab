@@ -1,6 +1,6 @@
 # 金雷公普通硬直试验
 
-只对 /jlg 和 /jlg/action 生效。python3 publish.py 生成 /tmp/jlg-{live,atlas}.html 供 check.py 测试，--apply 原子替换未打补丁的网页。已含 partChoice 的文件会跳过。部位别名按本机同源 mhgu.em057_04.partNames.v1 保存，独立于动作别名。
+本目录的早期发布脚本只对 /jlg 和 /jlg/action 生效。批量版本请使用 research/gr/all_parts.py，当前界面见 research/gr/parts_panel.js。python3 publish.py 生成 /tmp/jlg-{live,atlas}.html 供 check.py 测试，--apply 原子替换未打补丁的网页。已含 partChoice 的文件会跳过。部位别名按本机同源 mhgu.em057_04.partNames.v1 保存，独立于动作别名。
 
 输入把 AI+3be+12*i 耐久留 1、AI+444 写受击记录 1，再调 9d63c(actor,i,1,0)。模拟最后一击，非完整攻击判定。只写零时 98398 没有正伤害竞争，3b2 错归 0。归零位图 3b0、反应 3ae、次数 3bc+12*i、动作及电量读回。9d654 原入口分界 8，界面只列初始正耐久。初版缺少场地掉落数据。后续由 research/gr/deploy_preview.py 追加对象池和五张掉落表，替换限制掉落次数的兼容逻辑。尚未模拟完整拾取和回收流程。
 
