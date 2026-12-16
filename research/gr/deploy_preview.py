@@ -14,11 +14,13 @@ def upgrade_atlas(s):
  s=once(s,'const peers=new Map(families.flatMap(ids=>ids.map(id=>[id,ids])));',code('refresh_peers.js')+'const peers=new Map();')
  return once(s,'function fill(want=current()?.id){','function fill(want=current()?.id){\n rebuildLmtPeers(groups,peers);')
 def static_provider(s,action):
+ # A relative compiler URL resolves under /jmr/, which is a static-only route.
+ s=s.replace("fetch('compiler/page/'","fetch('/codexjmr/compiler/page/'").replace("new URL('compiler/page/'","new URL('/codexjmr/compiler/page/'")
+ s=s.replace("throw Error('代码页服务 HTTP '+response.status)","throw Error('代码页服务 HTTP '+response.status+' · 0x'+page.toString(16))")
  if 'function localModule(' in s:return s
  tag='const sideProvider=async page=>'
  s=once(s,tag,code('static_provider.js')+tag)
  expr='const r=await fetch(compiler+' if action else "const response=await fetch('/codexjmr/compiler/page/'+"
- if not action and expr not in s:expr="const response=await fetch('compiler/page/'+"
  return once(s,expr,"const local=await localModule(page,"+('compiler' if action else 'location.href')+");if(local)return local;"+expr)
 def change_engine(raw,slug,actor,quest):
  s=gzip.decompress(raw).decode()

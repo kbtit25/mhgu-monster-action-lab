@@ -1,5 +1,5 @@
 import fs from 'node:fs';import {gunzipSync as uz,gzipSync as gz} from 'node:zlib'
-const [m,N='510',seed='1337']=process.argv.slice(2),root=(process.env.SHOWHTML||'/root/showhtml')+'/ct/',ex=m.startsWith('../'),html=fs.readFileSync(root+m+'/index.html','utf8'),assets=ex?JSON.parse(html.match(/const ASSETS=(.*?);<\/script>/)[1]):null,{chain,refs}=ex?{}:JSON.parse(html.match(/RESOURCE_MAP=(.*?);<\/script>/)[1]),file=f=>fs.readFileSync(root+'data/'+f),get=k=>uz(ex?Buffer.from(assets[k],"base64"):file(refs[k])),metadata=JSON.parse(get('metadata')),pages=ex?assets:{...JSON.parse(get('pages')),...JSON.parse(get('more'))}
+const [m,N='510',seed='1337']=process.argv.slice(2),root=(process.env.SHOWHTML||'/root/showhtml')+'/ct/',ex=m.startsWith('../'),html=fs.readFileSync(process.env.BATTLE_HTML||root+m+'/index.html','utf8'),assets=ex?JSON.parse(html.match(/const ASSETS=(.*?);<\/script>/)[1]):null,{chain,refs}=ex?{}:JSON.parse(html.match(/RESOURCE_MAP=(.*?);<\/script>/)[1]),file=f=>fs.readFileSync(root+'data/'+f),get=k=>uz(ex?Buffer.from(assets[k],"base64"):file(refs[k])),metadata=JSON.parse(get('metadata')),pages=ex?assets:{...JSON.parse(get('pages')),...JSON.parse(get('more'))}
 let s=ex?Buffer.from(assets.snapshot,"base64"):uz(file(chain[0]))
 for(const p of ex?[]:chain.slice(1)){
  const b=uz(file(p)),o=Buffer.alloc(b.readUInt32LE());let j=0
@@ -28,13 +28,15 @@ try{
  const e=await createEngine({metadata,wasmBytes:get('aiwasm'),snapshotGzip:new Uint8Array(s),sideProvider,experimentalUnitManager:true})
  e.setFlatSeed(+seed);e.setDown(false);e.listenRange(true,true)
  let pos=e.snapshot().monster_position,ground=html.includes('offsets=[initial.monster_position[0],0,')?0:pos[1],last='',n=0,air=0
- const slots=process.env.HIT_PARTS?e.partState().parts.filter(x=>x.hp>0):null
+ const heatTest=process.env.HEAT_SLOT!==undefined
+ const slots=process.env.HIT_PARTS||heatTest?e.partState().parts.filter(x=>x.hp>0):null
  if(slots&&process.env.ONLY_SLOT)slots.splice(0,slots.length,...slots.filter(p=>p.id===+process.env.ONLY_SLOT))
  if(slots){trace.slots=slots.map(x=>x.id);trace.hits=[]}
  for(let i=0;i<+N;i++){
-  const slot=slots&&i%4===2?slots[(i-2)/4]:null
+  if(heatTest&&[619,620,780].includes(i))console.log(i,e.materialState(),e.combatState().enraged,trace.last)
+  const slot=heatTest?(i===620&&+process.env.HEAT_SLOT>=0?{id:+process.env.HEAT_SLOT}:null):slots&&i%4===2?slots[(i-2)/4]:null
   const before=slot&&e.partState()
-  const {frame:f}=await e.advance(i%100===0?[pos[0],ground,pos[2]+850]:undefined,slot?{part:slot.id}:i>=350&&i<390&&i%5===0)
+  const {frame:f}=await e.advance(i%100===0?[pos[0],ground,pos[2]+850]:undefined,slot?{part:slot.id}:heatTest?i>=200&&i<240&&i%5===0:i>=350&&i<390&&i%5===0)
   if(slot){const state=e.partState();trace.hits.push([slot.id,before.parts[slot.id].hp,state.parts[slot.id].hp,state.mask,state.reaction])}
   pos=f.monster_position
   if(!pos.every(Number.isFinite))throw Error('nonfinite position')
