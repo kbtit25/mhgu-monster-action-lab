@@ -22,3 +22,29 @@ python3 research/gr/release_audit.py /path/to/showhtml
 ```sh
 node --check research/gr/forecast.mjs
 ```
+
+## 复核本次更新
+
+[134 个条目的长测摘要](research/gr/endurance_report.json)记录固定输入下的决策次数、不同动作数、最长连续动作和高度偏离。详见[测试条件与限制](docs/coverage.md)。分组测试只需 Node.js，页面检查需要已有部署。
+
+```sh
+node research/gr/test_peers.mjs
+SHOWHTML=/path/to/showhtml node --experimental-vm-modules research/gr/check_scripts.mjs
+```
+
+本地维护者重新生成页面后可按以下顺序更新。脚本会修改发布目录，请先备份。需要兼容的页面模板、本地 extract/romfs/nativeNX 资源与配套编译产物。静态模块应按原始二进制提供，浏览器使用 HTTPS 或 localhost。
+
+```sh
+export SHOWHTML=/path/to/showhtml
+python3 research/gr/static_pages.py /path/to/compiler/output "$SHOWHTML/ct/modules"
+python3 research/gr/deploy_preview.py
+python3 research/gr/test_preview.py
+```
+
+浏览器测试使用 Python Playwright 与 Chromium。以下回放禁止向本地编译服务请求缺失模块。全量运行耗时较长，请使用新的报告目录。若需复跑单个条目，可在 endurance.py 后追加页面缩写。汇总程序接受多个目录，后面的同路径结果覆盖前面的结果。
+
+```sh
+export REPORT_DIR="$(mktemp -d)"
+STATIC_ONLY=1 python3 research/gr/endurance.py
+python3 research/gr/summarize.py "$REPORT_DIR"
+```

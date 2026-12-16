@@ -23,6 +23,7 @@ for x in catalog:
     with atlas.open('rb') as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as s:
         if s.find(b'function promote(')>=0:
             counts['lazy']+=1
+            counts["dynamic_peers"]+=s.find(b"rebuildLmtPeers(groups,peers);")>=0
             if s.find(b'const peers=new Map(families.flatMap')>=0 and s.find(b'peers.set(')<0:
                 counts['lazy_static_peers_pattern']+=1
     if page.parent!=ct:continue

@@ -2,7 +2,23 @@
 const tau=Math.PI*2,limit=3000;
 const floatOf=x=>new Float32Array(new Uint32Array([x]).buffer)[0];
 const point=(o,yaw,u,r,g)=>[o[0]+Math.sin((u+yaw)*tau/256)*r,g,o[2]+Math.cos((u+yaw)*tau/256)*r];
-function splitTest(q,pos,box,draws,exact=false){
+// Offset circles intersect a polar cell over a range of radii. Keep the
+// transition strip unresolved instead of assigning it the centre's pool.
+function offsetCut(x,z,radius,a,b,l,h){
+ const length=Math.hypot(x,z);
+ const theta=Math.atan2(x,z)*256/tau;
+ const proj=u=>length*Math.cos((u-theta)*tau/256);
+ const v=[proj(a),proj(b)];
+ for(const u of [theta,theta-256,theta+256,theta-128,theta+128])if(u>=a&&u<=b)v.push(proj(u));
+ const lo=Math.min(...v),hi=Math.max(...v);
+ const r=Math.max(l,Math.min(hi,h));
+ const d2=(r,p)=>r*r-2*r*p+length*length;
+ if(d2(r,hi)>=radius**2||Math.max(d2(l,lo),d2(h,lo))<=radius**2)return null;
+ // Conservative triangle inequality for the inner and outer full annuli.
+ for(const t of [Math.abs(radius-length),radius+length])if(t>l+.01&&t<h-.01)return [2,t];
+ return false;
+}
+function splitTest(q,pos,box,draws,exact=false,origins=[]){
  const roll=draws.at(-1),sites=[];let generation=-1,retry=-1;
  const [a,b,l,h]=box;
  let end=100,weighted=false,checked=false,unsupported=false,cut=null;
@@ -38,6 +54,17 @@ function splitTest(q,pos,box,draws,exact=false){
     if(Math.abs(value-Math.hypot(pos[0]-q.origin[0],pos[2]-q.origin[2]))>.05)unsupported=true;
     if(radius>l&&radius<h&&!cut)cut=[2,radius];continue
    }
+   if(code===11&&origins.length){
+    const [dx,dz]=origins[0],yaw=q.angle*tau/65536;
+    if(dx||dz){
+     const x=q.origin[0]+dx*Math.cos(yaw)+dz*Math.sin(yaw);
+     const z=q.origin[2]+dz*Math.cos(yaw)-dx*Math.sin(yaw);
+     if(!Number.isFinite(x+z)||Math.abs(Math.hypot(pos[0]-x,pos[2]-z)-value)>.05){unsupported=true;continue}
+     const edge=offsetCut(dx,dz,radius,a,b,l,h);
+     if(edge===false)unsupported=true;else if(edge&&!cut)cut=edge;
+     continue
+    }
+   }
    if(Math.abs(value-dist)>.05||![11,22,0x77,0x7c].includes(code))unsupported=true;
    const t=Math.sqrt(Math.max(0,radius**2-(q.origin[1]-pos[1])**2));
    if(t>l&&t<h&&!cut)cut=[2,t];
@@ -64,6 +91,7 @@ async function partition(sim,d,g,send,cancel,single=null){
  if(check.key!==d.request||check.path.map(x=>x.toString(16)).join()!==d.path.join())throw Error('预演现场复核失败');
  const o=check.origin,yaw=check.angle/256;
  g=d.pos[1];
+ const origins=sim.distanceOrigins?.()||[];
  const queue=[[-128,128,0,limit]],cells=[];
  const dx=d.pos[0]-o[0],dz=d.pos[2]-o[2];
  const focus=[((Math.atan2(dx,dz)*256/tau-yaw+640)%256)-128,Math.hypot(dx,dz)];
@@ -77,7 +105,7 @@ async function partition(sim,d,g,send,cancel,single=null){
    for(let roll=0;roll<100&&!bad&&!cut;){
     const draws=[...prefix,roll];
     let q;try{q=await sim.sample(d,pos,0,draws,true)}catch(err){if(String(err).includes('条件过多')){bad=true;break}throw err}calls++;
-    const t=splitTest(q,pos,box,draws,exact);
+    const t=splitTest(q,pos,box,draws,exact,origins);
     if(!exact&&t.cut){cut=t.cut;break}
     if(!exact&&(!q.path.length||q.tests.length&&(q.angle!==check.angle||q.origin.some((x,i)=>Math.abs(x-o[i])>.01)))||t.unsupported||t.end<=roll){bad=true;break}
     const weight=t.end-roll;roll=t.end;
