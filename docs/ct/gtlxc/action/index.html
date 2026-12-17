@@ -1,0 +1,455 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>阁螳螂·墟城 · 动作图鉴</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font:14px system-ui,'Microsoft YaHei',sans-serif;background:#10171d;color:#ecf2f3}canvas{display:block;width:100%;height:100%;touch-action:none}button,input,select{font:inherit;color:#eef7f5;background:#182b30;border:1px solid #617a78;border-radius:6px;padding:8px}button{cursor:pointer;background:#31484a}button:disabled{opacity:.45}a{color:#9cddd4}#panel{position:fixed;top:14px;left:14px;width:min(340px,calc(100% - 28px));max-height:95vh;overflow:auto;background:#131d24ef;border:1px solid #34464b;border-radius:12px;padding:15px;box-shadow:0 8px 30px #0007}h1{font-size:18px;margin:0 0 8px}p,small{color:#bdcbd0;line-height:1.5}label{display:block;margin:10px 0 4px;color:#bdcbd0}input,select{width:100%}.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.status{color:#f5bf81;line-height:1.5}.error{color:#ff9d91;word-break:break-word;white-space:pre-wrap}.meta{font:12px/1.7 ui-monospace,monospace;white-space:pre-wrap;margin:10px 0}#panel.collapsed{width:auto}#panel.collapsed>*:not(h1):not(#fold){display:none}#hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#131d24e8;border-radius:8px;padding:7px 11px;white-space:nowrap}@media(max-width:600px){#panel{width:calc(100% - 20px);max-height:48vh;top:10px;left:10px;font-size:12px}#hint{font-size:11px}}
+</style></head><body><canvas id="world"></canvas><div id="panel"><style id="lab-style">#partBox{margin-top:6px;border-top:1px solid #527070;padding-top:5px;font-size:12px;line-height:1.55}
+#partBox summary{cursor:pointer;color:#9cddd4;padding:3px 0}
+#partBox button,#partBox input{font:inherit;border:1px solid #517077;min-width:0;width:100%;padding:6px;margin:2px 0;overflow-wrap:anywhere}
+#partBox #partChoice{text-align:left;background:#192c34;padding-right:25px;position:relative}
+#partChoice:after{content:'▾';position:absolute;right:8px;top:4px;color:#9cddd4;font-size:16px}
+#partChoice[aria-expanded=true]:after{content:'▴'}
+#partList{max-height:min(190px,26vh);overflow:auto;overscroll-behavior:contain}
+#partList button{text-align:left;background:#172630}
+#partList button[aria-pressed=true]{background:#126c66}
+#partBox .partEdit{display:flex;gap:3px;align-items:center}
+#partBox #partSave{width:auto;flex:none}
+#partBox #partHit{background:#975328;color:white}
+#partBox button:disabled{opacity:.55}
+#partResult{white-space:pre-line;color:#ffd399}
+#partLive{color:#a1dfd6}
+#languages{display:flex;gap:2px;align-items:center;margin:0 0 6px;flex-wrap:wrap}
+#languages button,body.ranging #languages button{font:12px system-ui;flex:none;width:auto;cursor:pointer;padding:4px 8px;border-radius:5px;background:#203439;border:1px solid #466263;color:#cee0e1;margin:0}
+#languages button[aria-pressed=true]{background:#126c66;color:white;border-color:#7ccabe}
+#panel{overflow:auto;overscroll-behavior:contain}
+body.ranging #panel:has(#partBox[open]){top:58px;left:10px;bottom:auto;right:auto;max-height:62vh}
+#panel:has(#partHit){top:54px;max-height:calc(100dvh - 76px);padding:10px}
+#panel:has(#partHit) #partHit{display:block}
+#panel:has(#partHit) button{margin-block:2px}
+html[lang=en] #forecast,html[lang=en] #range-toggle,html[lang=en] #jmr-monitor-button{font-size:12px;padding:7px}
+html[lang=en] #range-toggle{right:112px}
+html[lang=en] body:has(#range-toggle) #forecast{right:187px}
+html[lang=en] #forecast{right:112px}
+@media(max-width:620px){body:not(.ranging) #panel:has(#partHit){max-height:calc(100dvh - 215px);width:min(340px,calc(100vw - 28px))}}
+</style><div id="languages" role="group" aria-label="Language"><button type="button" lang="zh">中文</button><button type="button" lang="ja">日本語</button><button type="button" lang="en">EN</button></div><script id="lab-lang">(()=>{
+ const dict={"红兜": ["紅兜", "Redhelm"], "大雪主": ["大雪主", "Snowbaron"], "矛碎": ["矛砕", "Stonefist"], "紫毒姬": ["紫毒姫", "Dreadqueen"], "岩穿": ["岩穿", "Drilltusk"], "白疾风": ["白疾風", "Silverwind"], "宝缠": ["宝纏", "Crystalbeard"], "独眼": ["隻眼", "Deadeye"], "黑炎王": ["黒炎王", "Dreadking"], "金雷公": ["金雷公", "Thunderlord"], "荒钩爪": ["荒鉤爪", "Grimclaw"], "烬灭刃": ["燼滅刃", "Hellblade"], "胧隐": ["朧隠", "Nightcloak"], "铠裂": ["鎧裂", "Rustrazor"], "天眼": ["天眼", "Soulseer"], "青电主": ["青電主", "Boltreaver"], "银岭": ["銀嶺", "Elderfrost"], "鏖魔": ["鏖魔", "Bloodbath"], "雌火龙": ["リオレイア", "Rathian"], "雄火龙": ["リオレウス", "Rathalos"], "奇怪龙": ["フルフル", "Khezu"], "岩龙": ["バサルモス", "Basarios"], "铠龙": ["グラビモス", "Gravios"], "角龙": ["ディアブロス", "Diablos"], "大怪鸟": ["イャンクック", "Yian Kut-Ku"], "毒怪鸟": ["ゲリョス", "Gypceros"], "水龙": ["ガノトトス", "Plesioth"], "麒麟": ["キリン", "Kirin"], "老山龙": ["ラオシャンロン", "Lao-Shan Lung"], "黑龙": ["ミラボレアス", "Fatalis"], "蓝速龙王": ["ドスランポス", "Velocidrome"], "黄速龙王": ["ドスゲネポス", "Gendrome"], "红速龙王": ["ドスイーオス", "Iodrome"], "沙龙王": ["ドスガレオス", "Cephadrome"], "黑狼鸟": ["イャンガルルガ", "Yian Garuga"], "盾蟹": ["ダイミョウザザミ", "Daimyo Hermitaur"], "镰蟹": ["ショウグンギザミ", "Shogun Ceanataur"], "桃毛兽王": ["ババコンガ", "Congalala"], "雪狮子王": ["ドドブランゴ", "Blangonga"], "金狮子": ["ラージャン", "Rajang"], "钢龙": ["クシャルダオラ", "Kushala Daora"], "霞龙": ["オオナズチ", "Chameleos"], "炎王龙": ["テオ・テスカトル", "Teostra"], "大野猪王": ["ドスファンゴ", "Bulldrome"], "轰龙": ["ティガレックス", "Tigrex"], "霸龙": ["アカムトルム", "Akantor"], "白速龙王": ["ドスギアノス", "Giadrome"], "熔岩龙": ["ヴォルガノス", "Lavasioth"], "迅龙": ["ナルガクルガ", "Nargacuga"], "崩龙": ["ウカムルバス", "Ukanlos"], "冰牙龙": ["ベリオロス", "Barioth"], "恐暴龙": ["イビルジョー", "Deviljho"], "土砂龙": ["ボルボロス", "Barroth"], "爆锤龙": ["ウラガンキン", "Uragaan"], "海龙": ["ラギアクルス", "Lagiacrus"], "水兽": ["ロアルドロス", "Royal Ludroth"], "炎戈龙": ["アグナコトル", "Agnaktor"], "煌黑龙": ["アルバトリオン", "Alatreon"], "尾锤龙": ["ドボルベルク", "Duramboros"], "潜口龙": ["ハプルボッカ", "Nibelsnarf"], "雷狼龙": ["ジンオウガ", "Zinogre"], "岚龙": ["アマツマガツチ", "Amatsu"], "青熊兽": ["アオアシラ", "Arzuros"], "白兔兽": ["ウルクスス", "Lagombi"], "赤甲兽": ["ラングロトラ", "Volvidon"], "碎龙": ["ブラキディオス", "Brachydios"], "奇猿狐": ["ケチャワチャ", "Kecha Wacha"], "鬼蛙": ["テツカブラ", "Tetsucabra"], "化鲛": ["ザボアザギル", "Zamtrios"], "绞蛇龙": ["ガララアジャラ", "Najarala"], "重甲虫": ["ゲネル・セルタス", "Seltas Queen"], "影蜘蛛": ["ネルスキュラ", "Nerscylla"], "黑蚀龙": ["ゴア・マガラ", "Gore Magala"], "天回龙": ["シャガルマガラ", "Shagaru Magala"], "彻甲虫": ["アルセルタス", "Seltas"], "千刃龙": ["セルレギオス", "Seregios"], "夜鸟": ["ホロロホルル", "Malfestio"], "斩龙": ["ディノバルド", "Glavenus"], "电龙": ["ライゼクス", "Astalos"], "泡狐龙": ["タマミツネ", "Mizutsune"], "巨兽": ["ガムート", "Gammoth"], "骸龙": ["オストガロア", "Nakarkos"], "跳狗龙王": ["ドスマッカォ", "Great Maccao"], "天彗龙": ["バルファルク", "Valstrax"], "阁螳螂·墟城": ["アトラル・ネセト", "Ahtal-Neset"], "阁螳螂": ["アトラル・カ", "Ahtal-Ka"], "红黑龙": ["紅龍ミラボレアス", "Crimson Fatalis"], "金火龙": ["リオレイア希少種", "Gold Rathian"], "银火龙": ["リオレウス希少種", "Silver Rathalos"], "祖龙": ["ミラルーツ", "White Fatalis"], "激昂金狮子": ["激昂したラージャン", "Furious Rajang"], "惶怒恐暴龙": ["怒り喰らうイビルジョー", "Savage Deviljho"], "猛爆碎龙": ["猛り爆ぜるブラキディオス", "Raging Brachydios"], "混沌黑蚀龙": ["渾沌に呻くゴア・マガラ", "Chaotic Gore Magala"], "G 位怪物 · 战斗研究": ["G級モンスター・戦闘研究", "G-Rank · Battle Lab"], "全部 G 位": ["G級一覧", "All G-Rank"], "任务倍率与验证范围": ["クエスト倍率と検証範囲", "Quest multipliers and scope"], "读取任务中": ["読込中", "Loading quests"], "名称、拼音缩写、任务编号": ["名前・略称・クエスト番号", "Name, abbreviation or quest ID"], "搜索": ["検索", "Search"], "全部": ["すべて", "All"], "超特": ["超特殊許可", "EX"], "常规": ["通常", "Regular"], "狞猛化": ["獰猛化", "Hyper "], "只看已开放": ["公開済みのみ", "Available only"], "已开放": ["公開済み", "available"], "当前": ["現在", "Showing "], "项": ["件", "entries"], "任务体力": ["クエスト体力", "Quest HP"], "样本体力": ["初期体力", "Starting HP"], "样本 HP": ["初期 HP", "Starting HP"], "体 ×": ["体力 ×", "HP ×"], "攻 ×": ["攻撃 ×", "ATK ×"], "任务": ["クエスト", "Quest"], "攻击": ["攻撃", "ATK"], "查看状态": ["状態を見る", "View status"], "进入战斗": ["戦闘へ", "Battle"], "没有匹配的怪物": ["該当なし", "No matching monsters"], "任务列表加载失败，请刷新重试": ["再読み込みしてください", "Quest list failed to load. Refresh to retry."], "部分区域按当前站位计算": ["一部の範囲は現在地で計算", "Some areas use point queries"], "有未解预判区域": ["未解析の範囲あり", "Some regions unresolved"], "狞猛部位以「狞」标记": ["獰猛部位は「獰」で表示", "Hyper parts marked H"], "栈初值待核": ["スタック初期値未検証", "Stack values unverified"], "唤醒待核": ["覚醒未検証", "Wake-up unverified"], "开始后点伤害按钮": ["開始後にダメージを入力", "Apply damage after starting"], "仅观察到": ["確認済み", "Only observed"], "缺少要塞流程": ["砦の進行未実装", "Fort sequence unavailable"], "仅显示主模型": ["本体のみ", "Main model only"], "附肢待核": ["付属部位未検証", "Appendages unverified"], "仅供看动作": ["動作確認用", "Motion preview only"], "次更新停在": ["更新で停止", "updates, stalled at"], "独立阶段": ["独立フェーズ", "Isolated phase"], "未接跨阶段切换": ["フェーズ移行なし", "No phase transition"], "特殊动作附属资源待核": ["特殊動作の素材未検証", "Special assets unverified"], "原程序实验": ["原作コード実験", "Native AI Lab"], "打开原程序动作图鉴": ["行動図鑑を開く", "Open action atlas"], "完整行为图鉴": ["行動図鑑", "Action atlas"], "动作图鉴": ["行動図鑑", "Action atlas"], "返回战斗模拟器": ["戦闘に戻る", "Back to battle"], "正在加载模型": ["モデル読込中", "Loading model"], "正在加载原程序与模型": ["コードとモデルを読込中", "Loading code and model"], "正在读取任务与怪物资源": ["クエストとモンスターを読込中", "Loading quest and monster"], "正在准备原程序代码页": ["コードページを準備中", "Loading code page"], "代码页服务": ["コードページサービス", "Code service"], "开始": ["開始", "Start"], "继续": ["再開", "Resume"], "暂停": ["一時停止", "Pause"], "已暂停": ["一時停止中", "Paused"], "重新开始": ["やり直す", "Restart"], "重置视角": ["視点リセット", "Reset camera"], "视角跟随怪物": ["モンスター追従", "Follow monster"], "猎人站立": ["ハンター立ち", "Standing"], "猎人摔倒": ["ハンター転倒", "Knocked down"], "切换怪物读取的猎人动作类别，保持到下次点击": ["次のタップまでハンターの状態を変更", "Switch hunter state until tapped again"], "猎人移至怪物附近": ["モンスターの近くへ", "Move closer"], "造成 1% 伤害": ["1% ダメージ", "Deal 1% damage"], "猎人移动摇杆": ["移動スティック", "Movement stick"], "开局种子": ["初期シード", "Seed"], "每局随机": ["毎回ランダム", "Random"], "固定": ["固定", "Fixed"], "旧版": ["旧版", "Legacy"], "用虚拟摇杆或 WASD / 方向键移动猎人；点击地面设置位置，拖动画面旋转视角。": ["スティック、WASD、矢印キーで移動。地面をタップして移動、ドラッグで視点回転。", "Move with the stick, WASD or arrow keys. Tap the ground to reposition. Drag to orbit."], "怪物由本设备的原程序代码驱动。平地研究场景：猎人固定地面高度，怪物在无地图的原程序环境中运行；不包含猎人受击。每个页面独立运行。": ["端末上で原作コードを実行。平地でハンターの高さは固定。マップとハンターの被弾処理はありません。各ページは独立しています。", "Original code runs locally on flat ground. Hunter height is fixed. No map or hunter hit detection. Each page runs independently."], "可先设置猎人位置和开局种子": ["位置とシードを設定できます", "Set hunter position and seed before starting"], "本机原程序运行中": ["端末で実行中", "Running locally"], "原程序运行已停止": ["実行停止", "Execution stopped"], "第": ["第", "#"], "次更新": ["更新", "updates"], "更新耗时": ["処理時間", "Update time"], "怪物动作": ["行動", "Action"], "猎人坐标": ["ハンター座標", "Hunter position"], "距离": ["距離", "Distance"], "开场唤醒待核": ["開始時の覚醒未検証", "Wake-up unverified"], "尝试唤醒": ["覚醒を試す", "Try waking"], "普通受击硬直": ["部位ひるみ", "Part flinch"], "普通硬直 · 耐久归零": ["耐久値をゼロにする", "Deplete part durability"], "部位别名，留空清除": ["部位名、空欄で削除", "Part alias, blank to clear"], "部位别名": ["部位名", "Part aliases"], "部位": ["部位", "Part"], "无可用部位": ["有効な部位なし", "No active parts"], "耐久": ["耐久値", "Durability"], "次": ["回", "times"], "电量": ["帯電値", "Charge"], "未超带电": ["通常帯電", "Not supercharged"], "超带电": ["超帯電", "Supercharged"], "愤怒": ["怒り", "Enraged"], "非怒": ["通常", "Calm"], "等待战斗推进": ["更新待ち", "Waiting for next update"], "未检测到归零": ["耐久値が残っています", "No depletion detected"], "本帧选中部位": ["選択部位", "Selected part"], "归零": ["耐久値ゼロ", "Depleted"], "无新反应": ["新しい反応なし", "No new reaction"], "反应": ["反応", "Reaction"], "体力": ["体力", "HP"], "模拟最后一击，会扣少量体力。归零时可能不出硬直。": ["最後の一撃を再現し体力が少し減ります。ひるまない場合もあります。", "Simulates the last hit. Costs a little HP and may not cause a flinch."], "思考与出招": ["思考と行動", "AI decisions"], "最近动作": ["直近の行動", "Recent actions"], "当前动作": ["現在の行動", "Current action"], "当前阶段": ["現在の段階", "Current phase"], "状态": ["状態", "State"], "动画": ["モーション", "Motion"], "动作": ["行動", "Action"], "脚本指针": ["スクリプト位置", "Script pointer"], "脚本入口匹配": ["入口一致", "Entry matched"], "脚本入口": ["スクリプト入口", "Script entry"], "脚本请求": ["行動要求", "Request"], "脚本组": ["グループ", "Script group"], "未关联": ["未対応", "Unlinked"], "暂无别名": ["別名なし", "Unnamed"], "瞬时阶段": ["瞬間動作", "Instant phase"], "当前具备普通硬直击坠条件": ["現在ひるみで撃墜可能", "A flinch can ground it now"], "最近动作中的": ["直近の行動の", "In recent actions,"], "表示曾出现窗口": ["は撃墜可能な時間あり", "marks a knockdown window"], "特殊反应可能优先": ["特殊反応優先の場合あり", "Special reactions may take priority"], "坠": ["墜", "KD"], "狞": ["獰", "H"], "预判盘": ["予測", "Forecast"], "引招范围": ["誘導範囲", "Bait map"], "地面预判": ["地上予測", "Ground forecast"], "当前站位": ["現在地", "Current position"], "查询地面点": ["地点を調べる", "Probe ground"], "退出查点": ["調査終了", "Exit probe"], "点地面查权重": ["地面をタップして確率を確認", "Tap ground for weights"], "猎人不移动": ["ハンター固定", "Hunter stays put"], "正在按选招帧查询": ["選択時点で計算中", "Querying decision frame"], "黄点": ["黄色の点", "Yellow pin"], "选招帧单点权重": ["選択時点の確率", "Decision weights"], "等待预演到达选招帧": ["選択時点まで待機", "Waiting for decision frame"], "预计": ["予測", "Expected"], "个区域": ["領域", "regions"], "上次实出": ["直前の行動", "Last action"], "在预判池内": ["予測内", "In pool"], "与预判不符": ["予測外", "Outside pool"], "单点权重": ["地点の確率", "Point weights"], "本帧无新指令": ["新規命令なし", "No new command"], "站位超出预判半径": ["範囲外", "Outside radius"], "分支待解": ["分岐未解析", "Branch unresolved"], "权重待核": ["確率未検証", "Weight unverified"], "等待战斗开始": ["開始待ち", "Waiting to start"], "等待战斗更新": ["更新待ち", "Waiting for update"], "向前预演": ["先読み中", "Predicting"], "点地板标签看完整池": ["ラベルで全候補表示", "Tap a label for all moves"], "按预演开始时的站位预演到下次请求": ["予測開始位置で次の要求まで実行", "Forecast uses the initial position"], "仅在选招帧换位": ["行動選択時のみ移動", "Position changes only at decision time"], "数字为脚本权重": ["数値はスクリプトの重み", "Numbers are script weights"], "空白区可点选查询": ["空白はタップで確認", "Tap blank areas to probe"], "受伤或提前转身可能改变结果": ["被弾や早めの旋回で結果が変化", "Damage or early turns may change results"], "边线附近以原程序为准": ["境界は実行結果を優先", "Trust execution near edges"], "点此返回当前站位": ["現在地に戻る", "Back to current position"], "正在计算当前站位": ["現在地を計算中", "Checking current position"], "此分支权重尚未解析": ["分岐の重み未解析", "Unknown branch weights"], "本次预演未赶上选招": ["予測が間に合いませんでした", "Forecast missed decision"], "启动独立预演": ["予測開始", "Starting forecast"], "等待下一次脚本请求": ["次の要求待ち", "Awaiting next request"], "收起面板": ["パネルを閉じる", "Hide panel"], "展开面板": ["パネルを開く", "Show panel"], "相同动作链只列一次": ["同じ行動列は一度だけ表示", "Identical chains appear once"], "后续不同可分别命名": ["派生別に命名可能", "Different follow-ups can be named separately"], "别名同步到本浏览器的战斗面板和预判盘": ["別名は同じブラウザの戦闘画面と予測に反映", "Aliases sync to battle and forecast in this browser"], "搜索编号或别名": ["番号・別名を検索", "Search ID or alias"], "例如": ["例", "e.g."], "或别名": ["または別名", "or alias"], "再合并相同": ["さらに統合・同一", "Merge identical"], "显示未完成入口": ["未完了の入口も表示", "Show unfinished entries"], "上一个": ["前へ", "Previous"], "下一个": ["次へ", "Next"], "重新生成": ["再生成", "Regenerate"], "只看未命名": ["未命名のみ", "Unnamed only"], "给请求动作编号起别名": ["行動番号に別名を設定", "Name requested action"], "给当前动作起别名": ["行動に別名を設定", "Name current action"], "原程序动作编号": ["行動番号", "Action ID"], "动作别名": ["行動の別名", "Action alias"], "输入你自己的名称": ["名前を入力", "Enter a name"], "保存别名": ["別名を保存", "Save alias"], "导入别名": ["別名を読込", "Import aliases"], "导出别名": ["別名を書出", "Export aliases"], "已保存": ["保存済み", "Saved"], "已命名": ["命名済み", "Named"], "未能保存": ["保存失敗", "Save failed"], "导入失败": ["読込失敗", "Import failed"], "文件过大": ["ファイルが大きすぎます", "File too large"], "格式不正确": ["形式エラー", "Invalid format"], "这是其他怪物的别名文件": ["別のモンスターのファイルです", "Aliases belong to another monster"], "别名已在其他页面改变": ["別ページで別名が変更されました", "Aliases changed in another tab"], "请核对后保存": ["確認して保存してください", "Review before saving"], "别名保存在当前浏览器": ["このブラウザに保存", "Saved in this browser"], "别名保存失败": ["別名の保存失敗", "Alias save failed"], "查看编号和入口": ["番号と入口を見る", "Show IDs and entries"], "待播放项按首段收拢": ["未再生は初段で集約", "Unplayed entries grouped by first step"], "待播放": ["未再生", "Unplayed"], "播放完整后可命名": ["再生後に命名可能", "Play fully to name"], "一起命名": ["まとめて命名", "Name together"], "展开可切换入口": ["開いて入口を切替", "Expand to switch entry"], "完整播放后按动作链自动归类": ["再生後に行動列で自動分類", "Grouped by chain after playback"], "该入口暂未跑通": ["再生未完了", "Entry incomplete"], "这一入口暂未跑通": ["再生未完了", "Entry incomplete"], "未跑通": ["未完了", "Incomplete"], "样本达到时长上限": ["時間上限に到達", "Sample timed out"], "达到长度上限": ["長さの上限", "Length limit"], "达到上限": ["上限に到達", "Limit reached"], "阶段与行为边界待确认": ["行動の区切りは未確認", "Phase boundaries unverified"], "已对照的阶段链": ["照合済みの行動列", "Verified sequence"], "动作链取自固定站位的回放": ["固定位置での再生結果", "Chain recorded at a fixed position"], "实战可能有其他派生": ["戦闘では別の派生あり", "Other follow-ups possible"], "相同入口在不同战斗状态下也可能接不同动作": ["戦闘状態により同じ入口から別行動に派生します", "The same entry may branch differently in battle"], "画面只展示本次运行的分支": ["今回の分岐のみ表示", "Showing this run only"], "离开脚本时停止": ["スクリプト終了時に停止", "Stops on script exit"], "没有匹配项": ["該当なし", "No matches"], "没有匹配的编号": ["該当番号なし", "No matching IDs"], "正在建立独立回放": ["再生を準備中", "Preparing replay"], "正在生成": ["生成中", "Generating"], "帧循环": ["フレームループ", "frame loop"], "帧": ["フレーム", "frames"], "片段已生成": ["生成済み", "Clip ready"], "片段": ["クリップ", "Clip"], "本次播放": ["今回の再生", "Playback"], "回放不可用": ["再生不可", "Replay unavailable"], "本次派生与记录不符": ["記録と異なる派生", "Different branch from recording"], "可切换入口或重新生成": ["入口変更または再生成可能", "Switch entry or regenerate"], "动作生成停止": ["生成停止", "Generation stopped"], "拖动旋转": ["ドラッグで回転", "Drag to orbit"], "双指或滚轮缩放": ["ピンチ・ホイールで拡大縮小", "Pinch or scroll to zoom"], "选招现场": ["選択時点", "Decision frame"], "采样高度": ["測定高度", "Sample height"], "同帧采样": ["同フレーム測定", "Frame samples"], "半径": ["半径", "Radius"], "半高": ["中段", "Mid"], "地面": ["地面", "Ground"], "顶部": ["上段", "Top"], "三层": ["三段", "3 levels"], "选择记录": ["記録選択", "Select record"], "跟随最新": ["最新を追跡", "Follow latest"], "已锁定": ["固定中", "Locked"], "选点统计": ["地点統計", "Point statistics"], "取消选点": ["選択解除", "Clear point"], "统计中": ["集計中", "Counting"], "计算中": ["計算中", "Computing"], "正在计算此站位": ["地点計算中", "Checking this position"], "加测至": ["追加測定", "Extend to"], "次样本": ["サンプル", "samples"], "当帧无请求": ["要求なし", "No request"], "彩色点为当帧同一随机状态的请求": ["色付きは同じ乱数での要求", "Colors show requests with the same RNG state"], "灰色表示当帧无请求": ["灰色は要求なし", "Grey means no request"], "白环为原站位": ["白い輪は元の位置", "White ring marks original position"], "箭头为当时朝向": ["矢印は向き", "Arrow shows facing"], "百分比为选中点变换随机状态的频率": ["割合は乱数変更時の出現率", "Percentages show frequencies across RNG states"], "也可能漏掉低概率分支": ["低確率の分岐を見逃す可能性あり", "Rare branches may be missed"], "空白未测": ["空白は未測定", "Blank areas untested"], "点击采样点或空白处": ["地点か空白をタップ", "Tap a sample or blank area"], "三层模式下空白处取地面": ["三段表示の空白は地面を使用", "Blank areas use ground level in 3-layer mode"], "请点选采样点或平地内的位置": ["測定点か地面をタップ", "Tap a sample or a ground position"], "实际": ["実際", "Actual"], "未覆盖": ["範囲外", "Uncovered"], "时点变化": ["時点変更", "Timing changed"], "从": ["開始", "From"], "移动": ["移動", "Movement"], "站立": ["立ち", "Standing"], "摔倒": ["転倒", "Down"], "普通": ["通常", "Normal"], "怒": ["怒り", "Rage"], "秒": ["秒", "s"], "无效": ["無効", "Invalid"], "展开": ["開く", "Expand"], "收起": ["閉じる", "Collapse"], "列表": ["リスト", "List"], "给 ": ["対象 ", "Name "], " 起别名": [" に別名を設定", " "], "不同名字自动分开": ["別名が異なる場合は分離", "Separate different names"], "已暂停命名": ["命名を一時停止", "Naming paused"], "样本不完整": ["サンプル不完全", "Incomplete sample"], "暂不命名": ["命名不可", "Naming unavailable"], "状态会随原程序更新": ["原作処理で更新", "Updated by the engine"], "蓝色球体是猎人坐标": ["青い球はハンター位置", "Blue sphere marks hunter"], "同表重抽按有效权重折算": ["再抽選は有効な重みで計算", "Rerolls use effective weights"], "方向未定": ["向き未定", "Facing unknown"], "与预演原点重合": ["予測原点と一致", "At forecast origin"], "原骨骼": ["元の骨格", "Original rig"], "帧内未见请求": ["フレーム以内に要求なし", "frames without a request"], "条件过多": ["条件数超過", "Too many conditions"], "本次条件过多": ["条件数超過", "Too many conditions"], "预演现场复核失败": ["予測の照合失敗", "Forecast validation failed"], "核对脚本路径": ["経路照合中", "Checking script path"], "坐标": ["座標", "Position"], "在已感知猎人时额外调用原程序警戒入口": ["感知済みの場合に警戒処理を呼ぶ", "Calls alert logic after detection"], "触发时机为实验输入": ["発動時点は実験入力", "Timing is experimental"], "伤害": ["ダメージ", "Damage"], "原模型骨骼或尺寸不匹配": ["骨格かサイズが不一致", "Rig or size mismatch"], "别名存储格式异常": ["別名データ形式エラー", "Invalid alias storage"], "动作图鉴初始化失败": ["行動図鑑初期化失敗", "Atlas initialization failed"], "原程序没有生成可显示的动作": ["表示できる行動なし", "No displayable action"], "后台动作环境出错": ["再生処理エラー", "Replay worker failed"], "模型初始化失败": ["モデル初期化失敗", "Model initialization failed"], "资源加载失败": ["素材読込失敗", "Asset load failed"], "动画加载失败": ["モーション読込失敗", "Motion load failed"], "快照长度不符": ["スナップショット長不一致", "Snapshot length mismatch"]},key='mhgu.ui.lang',bar=document.getElementById('languages'),langs=['zh','ja','en'];
+ let lang='zh',skip=new Set(),rx;
+ try{lang=localStorage.getItem(key)||lang}catch{}
+ const sources=new WeakMap(),attrs=new WeakMap();
+ function protect(){
+  skip=new Set();
+  try{
+   for(const k of ["mhgu.em087_00.partNames.v1", "gtlxc_action_aliases_v1"]){
+    const obj=JSON.parse(localStorage.getItem(k)||'{}');
+    for(const v of Object.values(obj.aliases||obj))if(typeof v==='string'&&v.trim())skip.add(v);
+   }
+  }catch{}
+  const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  rx=new RegExp([...skip,...Object.keys(dict)].sort((a,b)=>b.length-a.length).map(escape).join('|'),'g')
+ }
+ const tr=(s,l=lang)=>l==='zh'?s:s.replace(rx,k=>skip.has(k)?k:dict[k][l==='en'?1:0]);
+ window.mhguTranslate=tr;
+ function render(n){
+  if(n.nodeType===3){
+   if(!n.parentElement||/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName))return;
+   const old=sources.get(n),val=n.data;
+   if(old?.out===val&&old.lang===lang)return;
+   const raw=old?.out===val?old.raw:val;
+   if(!/[一-鿿]/.test(raw))return;
+   const out=tr(raw);sources.set(n,{raw,out,lang});
+   if(out!==val)n.data=out;
+   return
+  }
+  if(n.nodeType!==1||n===bar||/^(SCRIPT|STYLE|CANVAS|TEXTAREA)$/.test(n.tagName))return;
+  const data=attrs.get(n)||{};
+  for(const k of ['placeholder','title','aria-label']){
+   const v=n.getAttribute(k);if(!v)continue;
+   const raw=data[k]?.out===v?data[k].raw:v,out=tr(raw);
+   data[k]={raw,out};attrs.set(n,data);if(out!==v)n.setAttribute(k,out)
+  }
+  for(const child of n.childNodes)render(child)
+ }
+ function apply(l){
+  lang=langs.includes(l)?l:'zh';document.documentElement.lang=lang==='zh'?'zh-CN':lang;
+  for(const b of bar.children)b.setAttribute('aria-pressed',String(b.lang===lang));
+  render(document.documentElement)
+ }
+ protect();apply(lang);
+ bar.onclick=e=>{if(e.target.tagName!=='BUTTON')return;apply(e.target.lang);try{localStorage.setItem(key,lang)}catch{}};
+ addEventListener('storage',e=>{if(e.key===key)apply(e.newValue);else protect()});
+ document.addEventListener('click',e=>{if(['partSave','save'].includes(e.target.id))protect()});
+ new MutationObserver(ms=>{
+  if(lang==='zh')return;
+  for(const m of ms){
+   if(m.type==='childList'){for(const n of m.addedNodes)if(n.isConnected)render(n)}
+   else if(m.target.isConnected)render(m.target)
+  }
+ }).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']})
+})();
+</script><a style="color:#9cddd4" href="../../../">全部 G 位</a><h1>阁螳螂·墟城 · 动作图鉴</h1><small>任务 1011030 · 样本体力 ×2.65 · 攻击 ×10</small><button id="fold">收起面板</button> <a href="../">返回战斗模拟器</a><p>相同动作链只列一次，后续不同可分别命名。别名同步到本浏览器的战斗面板和预判盘。</p><div id="status" class="status">正在加载原程序与模型…</div><div id="error" class="error"></div><label for="search">搜索编号或别名</label><input id="search" type="search" placeholder="例如 2:32 或别名"><label><input style="width:auto" type="checkbox" id="merged">再合并相同 LMT</label><label><input style="width:auto" type="checkbox" id="pending">显示未完成入口</label><select id="actions"></select><div class="row"><button id="prev">上一个</button><button id="next">下一个</button><button id="replay">重新生成</button></div><div class="row" style="align-items:center;justify-content:space-between"><small id="count"></small><label style="margin:0"><input style="width:auto" type="checkbox" id="unnamed">只看未命名</label></div><small style="display:block;white-space:pre-wrap" id="note"></small><details id="branches" style="margin-top:8px"><summary style="cursor:pointer;color:#9cddd4" id="branchTitle"></summary><select id="sites" aria-label="脚本入口"></select><small>待播放项按首段收拢，展开可切换入口。完整播放后按动作链自动归类。相同入口在不同战斗状态下也可能接不同动作。</small></details><label id="aliasLabel" for="alias">给请求动作编号起别名</label><input id="alias" maxlength="100" placeholder="输入你自己的名称"><div class="row"><button id="save">保存别名</button><button id="export">导出别名</button><button id="import">导入别名</button><input type="file" id="file" accept="application/json,.json" hidden></div><details id="partBox"><summary>部位别名</summary><div id="partLive"></div><button type="button" id="partChoice" aria-expanded="false" aria-controls="partList" disabled>部位</button><div id="partList" hidden></div><div class="partEdit"><input id="partName" maxlength="28" aria-label="部位别名" placeholder="部位别名，留空清除" disabled><button id="partSave" disabled>保存别名</button></div></details><script>(()=>{
+ const el=id=>document.getElementById(id),button=el('partHit'),choice=el('partChoice'),list=el('partList'),result=el('partResult'),name=el('partName'),save=el('partSave'),key='mhgu.em087_00.partNames.v1';
+ let aliases={},items=[],selected=null,pending=null;
+ function read(){try{aliases=JSON.parse(localStorage.getItem(key))||{}}catch{aliases={}}}
+ function edit(){if(name){name.value=aliases[selected]||'';save.textContent='保存别名'}}
+ function setText(node,text){if(node.dataset.raw!==text){node.dataset.raw=text;node.textContent=text}}
+ function refresh(){
+  if(!items.length){setText(choice,'无可用部位');return}
+  for(const {id,hp,count} of items){
+   const label='部位 '+id+(aliases[id]?' · '+aliases[id]:'')+' ｜ 耐久 '+hp+' · '+count+' 次';
+   let row=el('partSlot'+id);
+   if(!row){
+    row=document.createElement('button');row.type='button';row.id='partSlot'+id;
+    row.onclick=()=>{selected=id;show(false);refresh();edit();choice.focus()};
+    list.append(row)
+   }
+   setText(row,label);row.setAttribute('aria-pressed',String(selected===id));
+   if(id===selected)setText(choice,label);
+  }
+ }
+ function show(on){
+  list.hidden=!on;choice.setAttribute('aria-expanded',String(on));
+  if(on)list.scrollIntoView({block:'nearest'})
+ }
+ choice.onclick=()=>show(list.hidden);
+ document.addEventListener('pointerdown',e=>{if(!list.hidden&&!el('partBox').contains(e.target))show(false)});
+ el('partBox').addEventListener('keydown',e=>{if(e.key==='Escape'){show(false);choice.focus()}});
+ if(name){
+  name.oninput=()=>save.textContent='保存别名';
+  name.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)save.click()};
+  save.onclick=()=>{
+   read();const text=name.value.trim();
+   if(text)aliases[selected]=text;else delete aliases[selected];
+   try{localStorage.setItem(key,JSON.stringify(aliases));save.textContent='已保存'}catch{save.textContent='未能保存'}
+   refresh()
+  }
+ }
+ window.addEventListener('storage',e=>{if(e.key===key||!e.key){read();refresh();edit()}});
+ window.jlgParts={
+  init(x){
+   items=x.parts.filter(p=>p.hp>0);selected=items[0]?.id??null;read();refresh();edit();
+   choice.disabled=!items.length;
+   if(name)name.disabled=save.disabled=!items.length;
+   if(button){
+    this.update(x);button.onclick=()=>{
+     if(pending!==null||selected===null)return;
+     pending=selected;show(false);button.disabled=true;
+     result.textContent='部位 '+pending+' · 等待战斗推进';
+    };
+   }
+  },
+  take(){return pending===null?null:{part:pending}},
+  update(x,before,f){
+   const info=(x.charge===undefined?'':(x.charged?'超带电':'未超带电')+' · 电量 '+x.charge+' · ')+(x.enraged?'愤怒':'非怒');
+   setText(el('partLive'),info);
+   items=items.map(p=>x.parts[p.id]);refresh();
+   if(before){
+    const i=pending,a=before.parts[i],b=x.parts[i],crossed=x.mask&(1<<i);
+    const reaction=!crossed?'未检测到归零':x.selected!==i?'归零 · 本帧选中部位 '+x.selected:
+     !x.reaction?'归零 · 无新反应':'反应 '+x.reaction+' · 动作 '+f.action.slice(0,2).join(':')+' / LMT '+f.motion_index;
+    result.textContent='部位 '+i+' · '+a.hp+(crossed?' → 0':'')+' → '+b.hp+' · 体力 −'+(before.hp-x.hp)+'\n'+reaction+(x.charge===undefined?'':'\n电量 '+before.charge+' → '+x.charge);
+    pending=null;
+   }
+   button.disabled=pending!==null||!items.length||x.hp<=0||!(x.parts[selected]?.hp>0);
+  }
+ };
+})();
+</script><div id="meta" class="meta"></div><small>动作链取自固定站位的回放，实战可能有其他派生。离开脚本时停止。画面只展示本次运行的分支。别名保存在当前浏览器。</small></div><div id="hint">拖动旋转 · 双指或滚轮缩放</div><script>const RESOURCE_MAP={"chain":["88dbb506327dac707e4cbc8295394d05.bin","9df753e7be9e0815b67fffc85f3d73d5.bin"],"refs":{"core":"13e46a762aa3e89ca307a74295b8e68f.bin","three":"89694e6f70151c5d3109d1a567dce7c3.bin","controls":"2377b8a459709189adda3a15b446e346.bin","monster":"9a3e15db52882f1053b7b1d109c690a0.bin","mesh":"e5b5ccb3cc20c6cdc8f2c3637a315146.bin","engine":"3f8fcd3f13972266a6b0e42f0173d7ad.bin","aiwasm":"a68389f27a548896cb90e46b10ce7558.bin","metadata":"904afc7e584a83a908973c96af4242b0.bin","texture":"ea295943f84e790ca6909a52289352fd.bin","seed_variants":"15a60fe9599316b767a8b8be4d0141d2.bin","pages":"1ff06d3939438ab21f494942c28235db.bin","more":"6447c17441ae1b62fc9305f999b2c633.bin"},"missing":[]}, CATALOGUE=[{"id":"emc1:45:111d","script":45,"offset":4381,"start":4320,"end":4393,"kind":7,"sub":34,"request":"7:34","stages":[],"confirmed":false,"scriptOffset":4381,"scriptStart":4320,"scriptEnd":4393,"observations":0,"lmt":[520,521],"unavailable":false,"boundary":"left-script","frames":718,"chain":"chain:7:34"},{"id":"emc1:45:1115","script":45,"offset":4373,"start":4320,"end":4393,"kind":7,"sub":33,"request":"7:33","stages":[],"confirmed":false,"scriptOffset":4373,"scriptStart":4320,"scriptEnd":4393,"observations":0,"lmt":[520,521],"unavailable":false,"boundary":"left-script","frames":718,"chain":"chain:7:33"},{"id":"emc1:45:10e9","script":45,"offset":4329,"start":4320,"end":4393,"kind":7,"sub":32,"request":"7:32","stages":[],"confirmed":false,"scriptOffset":4329,"scriptStart":4320,"scriptEnd":4393,"observations":0,"lmt":[520,521],"unavailable":false,"boundary":"left-script","frames":718,"chain":"chain:7:32"},{"id":"emc1:45:10f2","script":45,"offset":4338,"start":4320,"end":4393,"kind":7,"sub":32,"request":"7:32","stages":[],"confirmed":false,"scriptOffset":4338,"scriptStart":4320,"scriptEnd":4393,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:45:10f2"},{"id":"emc1:45:10fd","script":45,"offset":4349,"start":4320,"end":4393,"kind":7,"sub":32,"request":"7:32","stages":[],"confirmed":false,"scriptOffset":4349,"scriptStart":4320,"scriptEnd":4393,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:45:10fd"},{"id":"emc1:45:1109","script":45,"offset":4361,"start":4320,"end":4393,"kind":7,"sub":32,"request":"7:32","stages":[],"confirmed":false,"scriptOffset":4361,"scriptStart":4320,"scriptEnd":4393,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:45:1109"},{"id":"emc1:44:10c5","script":44,"offset":4293,"start":4240,"end":4313,"kind":7,"sub":31,"request":"7:31","stages":[],"confirmed":false,"scriptOffset":4293,"scriptStart":4240,"scriptEnd":4313,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:44:10c5"},{"id":"emc1:44:10bd","script":44,"offset":4285,"start":4240,"end":4313,"kind":7,"sub":30,"request":"7:30","stages":[],"confirmed":false,"scriptOffset":4285,"scriptStart":4240,"scriptEnd":4313,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:44:10bd"},{"id":"emc1:44:1099","script":44,"offset":4249,"start":4240,"end":4313,"kind":7,"sub":29,"request":"7:29","stages":[],"confirmed":false,"scriptOffset":4249,"scriptStart":4240,"scriptEnd":4313,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:44:1099"},{"id":"emc1:44:10a2","script":44,"offset":4258,"start":4240,"end":4313,"kind":7,"sub":29,"request":"7:29","stages":[],"confirmed":false,"scriptOffset":4258,"scriptStart":4240,"scriptEnd":4313,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:44:10a2"},{"id":"emc1:44:10b1","script":44,"offset":4273,"start":4240,"end":4313,"kind":7,"sub":29,"request":"7:29","stages":[],"confirmed":false,"scriptOffset":4273,"scriptStart":4240,"scriptEnd":4313,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:44:10b1"},{"id":"emc1:44:10d1","script":44,"offset":4305,"start":4240,"end":4313,"kind":7,"sub":29,"request":"7:29","stages":[],"confirmed":false,"scriptOffset":4305,"scriptStart":4240,"scriptEnd":4313,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:44:10d1"},{"id":"emc1:28:f13","script":28,"offset":3859,"start":3856,"end":3863,"kind":7,"sub":28,"request":"7:28","stages":[],"confirmed":false,"scriptOffset":3859,"scriptStart":3856,"scriptEnd":3863,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:28:f13"},{"id":"emc1:27:f03","script":27,"offset":3843,"start":3840,"end":3847,"kind":7,"sub":27,"request":"7:27","stages":[],"confirmed":false,"scriptOffset":3843,"scriptStart":3840,"scriptEnd":3847,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:27:f03"},{"id":"emc1:26:ef3","script":26,"offset":3827,"start":3824,"end":3831,"kind":7,"sub":26,"request":"7:26","stages":[],"confirmed":false,"scriptOffset":3827,"scriptStart":3824,"scriptEnd":3831,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:26:ef3"},{"id":"emc1:23:eb9","script":23,"offset":3769,"start":3760,"end":3786,"kind":7,"sub":23,"request":"7:23","stages":[],"confirmed":false,"scriptOffset":3769,"scriptStart":3760,"scriptEnd":3786,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:23:eb9"},{"id":"emc1:23:ec2","script":23,"offset":3778,"start":3760,"end":3786,"kind":7,"sub":23,"request":"7:23","stages":[],"confirmed":false,"scriptOffset":3778,"scriptStart":3760,"scriptEnd":3786,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:23:ec2"},{"id":"emc1:22:e99","script":22,"offset":3737,"start":3728,"end":3754,"kind":7,"sub":22,"request":"7:22","stages":[],"confirmed":false,"scriptOffset":3737,"scriptStart":3728,"scriptEnd":3754,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:22:e99"},{"id":"emc1:22:ea2","script":22,"offset":3746,"start":3728,"end":3754,"kind":7,"sub":22,"request":"7:22","stages":[],"confirmed":false,"scriptOffset":3746,"scriptStart":3728,"scriptEnd":3754,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:22:ea2"},{"id":"emc1:21:e79","script":21,"offset":3705,"start":3696,"end":3722,"kind":7,"sub":21,"request":"7:21","stages":[],"confirmed":false,"scriptOffset":3705,"scriptStart":3696,"scriptEnd":3722,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:21:e79"},{"id":"emc1:21:e82","script":21,"offset":3714,"start":3696,"end":3722,"kind":7,"sub":21,"request":"7:21","stages":[],"confirmed":false,"scriptOffset":3714,"scriptStart":3696,"scriptEnd":3722,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:21:e82"},{"id":"emc1:20:e59","script":20,"offset":3673,"start":3664,"end":3690,"kind":7,"sub":20,"request":"7:20","stages":[],"confirmed":false,"scriptOffset":3673,"scriptStart":3664,"scriptEnd":3690,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:20:e59"},{"id":"emc1:20:e62","script":20,"offset":3682,"start":3664,"end":3690,"kind":7,"sub":20,"request":"7:20","stages":[],"confirmed":false,"scriptOffset":3682,"scriptStart":3664,"scriptEnd":3690,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:20:e62"},{"id":"emc1:19:e39","script":19,"offset":3641,"start":3632,"end":3658,"kind":7,"sub":19,"request":"7:19","stages":[],"confirmed":false,"scriptOffset":3641,"scriptStart":3632,"scriptEnd":3658,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:19:e39"},{"id":"emc1:19:e42","script":19,"offset":3650,"start":3632,"end":3658,"kind":7,"sub":19,"request":"7:19","stages":[],"confirmed":false,"scriptOffset":3650,"scriptStart":3632,"scriptEnd":3658,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:19:e42"},{"id":"emc1:18:e19","script":18,"offset":3609,"start":3600,"end":3626,"kind":7,"sub":18,"request":"7:18","stages":[],"confirmed":false,"scriptOffset":3609,"scriptStart":3600,"scriptEnd":3626,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:18:e19"},{"id":"emc1:18:e22","script":18,"offset":3618,"start":3600,"end":3626,"kind":7,"sub":18,"request":"7:18","stages":[],"confirmed":false,"scriptOffset":3618,"scriptStart":3600,"scriptEnd":3626,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:18:e22"},{"id":"emc1:16:de6","script":16,"offset":3558,"start":3552,"end":3584,"kind":7,"sub":16,"request":"7:16","stages":[],"confirmed":false,"scriptOffset":3558,"scriptStart":3552,"scriptEnd":3584,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:16:de6"},{"id":"emc1:16:df4","script":16,"offset":3572,"start":3552,"end":3584,"kind":7,"sub":16,"request":"7:16","stages":[],"confirmed":false,"scriptOffset":3572,"scriptStart":3552,"scriptEnd":3584,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:16:df4"},{"id":"emc1:15:dc6","script":15,"offset":3526,"start":3520,"end":3552,"kind":7,"sub":15,"request":"7:15","stages":[],"confirmed":false,"scriptOffset":3526,"scriptStart":3520,"scriptEnd":3552,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:15:dc6"},{"id":"emc1:15:dd4","script":15,"offset":3540,"start":3520,"end":3552,"kind":7,"sub":15,"request":"7:15","stages":[],"confirmed":false,"scriptOffset":3540,"scriptStart":3520,"scriptEnd":3552,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:15:dd4"},{"id":"emc1:14:db3","script":14,"offset":3507,"start":3504,"end":3511,"kind":7,"sub":14,"request":"7:14","stages":[],"confirmed":false,"scriptOffset":3507,"scriptStart":3504,"scriptEnd":3511,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:14:db3"},{"id":"emc1:80:14ba","script":80,"offset":5306,"start":5232,"end":5314,"kind":7,"sub":14,"request":"7:14","stages":[],"confirmed":false,"scriptOffset":5306,"scriptStart":5232,"scriptEnd":5314,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:80:14ba"},{"id":"emc1:13:da3","script":13,"offset":3491,"start":3488,"end":3495,"kind":7,"sub":13,"request":"7:13","stages":[],"confirmed":false,"scriptOffset":3491,"scriptStart":3488,"scriptEnd":3495,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:13:da3"},{"id":"emc1:80:14a7","script":80,"offset":5287,"start":5232,"end":5314,"kind":7,"sub":13,"request":"7:13","stages":[],"confirmed":false,"scriptOffset":5287,"scriptStart":5232,"scriptEnd":5314,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:80:14a7"},{"id":"emc1:12:d93","script":12,"offset":3475,"start":3472,"end":3479,"kind":7,"sub":12,"request":"7:12","stages":[],"confirmed":false,"scriptOffset":3475,"scriptStart":3472,"scriptEnd":3479,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:12:d93"},{"id":"emc1:11:d83","script":11,"offset":3459,"start":3456,"end":3463,"kind":7,"sub":11,"request":"7:11","stages":[],"confirmed":false,"scriptOffset":3459,"scriptStart":3456,"scriptEnd":3463,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:11:d83"},{"id":"emc1:10:d73","script":10,"offset":3443,"start":3440,"end":3447,"kind":7,"sub":10,"request":"7:10","stages":[],"confirmed":false,"scriptOffset":3443,"scriptStart":3440,"scriptEnd":3447,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:10:d73"},{"id":"emc1:9:d63","script":9,"offset":3427,"start":3424,"end":3431,"kind":7,"sub":9,"request":"7:9","stages":[],"confirmed":false,"scriptOffset":3427,"scriptStart":3424,"scriptEnd":3431,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:9:d63"},{"id":"emc1:8:d53","script":8,"offset":3411,"start":3408,"end":3415,"kind":7,"sub":8,"request":"7:8","stages":[],"confirmed":false,"scriptOffset":3411,"scriptStart":3408,"scriptEnd":3415,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:8:d53"},{"id":"emc1:7:d43","script":7,"offset":3395,"start":3392,"end":3399,"kind":7,"sub":7,"request":"7:7","stages":[],"confirmed":false,"scriptOffset":3395,"scriptStart":3392,"scriptEnd":3399,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:7:d43"},{"id":"emc1:5:d23","script":5,"offset":3363,"start":3360,"end":3367,"kind":7,"sub":5,"request":"7:5","stages":[],"confirmed":false,"scriptOffset":3363,"scriptStart":3360,"scriptEnd":3367,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:5:d23"},{"id":"emc1:3:d03","script":3,"offset":3331,"start":3328,"end":3335,"kind":7,"sub":3,"request":"7:3","stages":[],"confirmed":false,"scriptOffset":3331,"scriptStart":3328,"scriptEnd":3335,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:3:d03"},{"id":"emc1:1:cc9","script":1,"offset":3273,"start":3264,"end":3290,"kind":7,"sub":2,"request":"7:2","stages":[],"confirmed":false,"scriptOffset":3273,"scriptStart":3264,"scriptEnd":3290,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:1:cc9"},{"id":"emc1:1:cd4","script":1,"offset":3284,"start":3264,"end":3290,"kind":7,"sub":2,"request":"7:2","stages":[],"confirmed":false,"scriptOffset":3284,"scriptStart":3264,"scriptEnd":3290,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:1:cd4"},{"id":"emc1:2:ce6","script":2,"offset":3302,"start":3296,"end":3316,"kind":7,"sub":2,"request":"7:2","stages":[],"confirmed":false,"scriptOffset":3302,"scriptStart":3296,"scriptEnd":3316,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:2:ce6"},{"id":"emc1:2:cee","script":2,"offset":3310,"start":3296,"end":3316,"kind":7,"sub":2,"request":"7:2","stages":[],"confirmed":false,"scriptOffset":3310,"scriptStart":3296,"scriptEnd":3316,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:2:cee"},{"id":"emc1:15:dcc","script":15,"offset":3532,"start":3520,"end":3552,"kind":7,"sub":2,"request":"7:2","stages":[],"confirmed":false,"scriptOffset":3532,"scriptStart":3520,"scriptEnd":3552,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:15:dcc"},{"id":"emc1:15:dda","script":15,"offset":3546,"start":3520,"end":3552,"kind":7,"sub":2,"request":"7:2","stages":[],"confirmed":false,"scriptOffset":3546,"scriptStart":3520,"scriptEnd":3552,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:15:dda"},{"id":"emc1:16:dec","script":16,"offset":3564,"start":3552,"end":3584,"kind":7,"sub":2,"request":"7:2","stages":[],"confirmed":false,"scriptOffset":3564,"scriptStart":3552,"scriptEnd":3584,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:16:dec"},{"id":"emc1:16:dfa","script":16,"offset":3578,"start":3552,"end":3584,"kind":7,"sub":2,"request":"7:2","stages":[],"confirmed":false,"scriptOffset":3578,"scriptStart":3552,"scriptEnd":3584,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:16:dfa"},{"id":"emc1:0:cb3","script":0,"offset":3251,"start":3248,"end":3255,"kind":7,"sub":0,"request":"7:0","stages":[],"confirmed":false,"scriptOffset":3251,"scriptStart":3248,"scriptEnd":3255,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:0:cb3"},{"id":"emc1:4:d13","script":4,"offset":3347,"start":3344,"end":3351,"kind":7,"sub":0,"request":"7:0","stages":[],"confirmed":false,"scriptOffset":3347,"scriptStart":3344,"scriptEnd":3351,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:4:d13"},{"id":"emc1:6:d33","script":6,"offset":3379,"start":3376,"end":3383,"kind":7,"sub":0,"request":"7:0","stages":[],"confirmed":false,"scriptOffset":3379,"scriptStart":3376,"scriptEnd":3383,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:6:d33"},{"id":"emc1:24:ed3","script":24,"offset":3795,"start":3792,"end":3799,"kind":7,"sub":0,"request":"7:0","stages":[],"confirmed":false,"scriptOffset":3795,"scriptStart":3792,"scriptEnd":3799,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:24:ed3"},{"id":"emc1:25:ee3","script":25,"offset":3811,"start":3808,"end":3815,"kind":7,"sub":0,"request":"7:0","stages":[],"confirmed":false,"scriptOffset":3811,"scriptStart":3808,"scriptEnd":3815,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:25:ee3"},{"id":"emc1:30:f43","script":30,"offset":3907,"start":3904,"end":3911,"kind":7,"sub":0,"request":"7:0","stages":[],"confirmed":false,"scriptOffset":3907,"scriptStart":3904,"scriptEnd":3911,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:30:f43"},{"id":"emc1:1:cc3","script":1,"offset":3267,"start":3264,"end":3290,"kind":1,"sub":12,"request":"1:12","stages":[],"confirmed":false,"scriptOffset":3267,"scriptStart":3264,"scriptEnd":3290,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:1:cc3"},{"id":"emc1:1:cce","script":1,"offset":3278,"start":3264,"end":3290,"kind":1,"sub":12,"request":"1:12","stages":[],"confirmed":false,"scriptOffset":3278,"scriptStart":3264,"scriptEnd":3290,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:1:cce"},{"id":"emc1:43:1083","script":43,"offset":4227,"start":4224,"end":4231,"kind":1,"sub":11,"request":"1:11","stages":[],"confirmed":false,"scriptOffset":4227,"scriptStart":4224,"scriptEnd":4231,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:43:1083"},{"id":"emc1:42:1073","script":42,"offset":4211,"start":4208,"end":4215,"kind":1,"sub":10,"request":"1:10","stages":[],"confirmed":false,"scriptOffset":4211,"scriptStart":4208,"scriptEnd":4215,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:42:1073"},{"id":"emc1:29:f29","script":29,"offset":3881,"start":3872,"end":3904,"kind":1,"sub":9,"request":"1:9","stages":[],"confirmed":false,"scriptOffset":3881,"scriptStart":3872,"scriptEnd":3904,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:29:f29"},{"id":"emc1:29:f32","script":29,"offset":3890,"start":3872,"end":3904,"kind":1,"sub":9,"request":"1:9","stages":[],"confirmed":false,"scriptOffset":3890,"scriptStart":3872,"scriptEnd":3904,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:29:f32"},{"id":"emc1:29:f3a","script":29,"offset":3898,"start":3872,"end":3904,"kind":1,"sub":9,"request":"1:9","stages":[],"confirmed":false,"scriptOffset":3898,"scriptStart":3872,"scriptEnd":3904,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:29:f3a"},{"id":"emc1:80:147f","script":80,"offset":5247,"start":5232,"end":5314,"kind":2,"sub":7,"request":"2:7","stages":[],"confirmed":false,"scriptOffset":5247,"scriptStart":5232,"scriptEnd":5314,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:80:147f"},{"id":"emc1:80:1491","script":80,"offset":5265,"start":5232,"end":5314,"kind":2,"sub":6,"request":"2:6","stages":[],"confirmed":false,"scriptOffset":5265,"scriptStart":5232,"scriptEnd":5314,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:80:1491"},{"id":"emc1:80:147a","script":80,"offset":5242,"start":5232,"end":5314,"kind":2,"sub":5,"request":"2:5","stages":[],"confirmed":false,"scriptOffset":5242,"scriptStart":5232,"scriptEnd":5314,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:80:147a"},{"id":"emc1:80:148c","script":80,"offset":5260,"start":5232,"end":5314,"kind":2,"sub":4,"request":"2:4","stages":[],"confirmed":false,"scriptOffset":5260,"scriptStart":5232,"scriptEnd":5314,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:80:148c"},{"id":"emc1:78:1423","script":78,"offset":5155,"start":5152,"end":5159,"kind":2,"sub":3,"request":"2:3","stages":[],"confirmed":false,"scriptOffset":5155,"scriptStart":5152,"scriptEnd":5159,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:78:1423"},{"id":"emc1:31:f59","script":31,"offset":3929,"start":3920,"end":3971,"kind":2,"sub":1,"request":"2:1","stages":[],"confirmed":false,"scriptOffset":3929,"scriptStart":3920,"scriptEnd":3971,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:31:f59"},{"id":"emc1:31:f62","script":31,"offset":3938,"start":3920,"end":3971,"kind":2,"sub":1,"request":"2:1","stages":[],"confirmed":false,"scriptOffset":3938,"scriptStart":3920,"scriptEnd":3971,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:31:f62"},{"id":"emc1:31:f7d","script":31,"offset":3965,"start":3920,"end":3971,"kind":2,"sub":1,"request":"2:1","stages":[],"confirmed":false,"scriptOffset":3965,"scriptStart":3920,"scriptEnd":3971,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:31:f7d"},{"id":"emc1:32:f99","script":32,"offset":3993,"start":3984,"end":4050,"kind":1,"sub":1,"request":"1:1","stages":[],"confirmed":false,"scriptOffset":3993,"scriptStart":3984,"scriptEnd":4050,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:32:f99"},{"id":"emc1:32:fa7","script":32,"offset":4007,"start":3984,"end":4050,"kind":1,"sub":1,"request":"1:1","stages":[],"confirmed":false,"scriptOffset":4007,"scriptStart":3984,"scriptEnd":4050,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:32:fa7"},{"id":"emc1:32:fb0","script":32,"offset":4016,"start":3984,"end":4050,"kind":1,"sub":1,"request":"1:1","stages":[],"confirmed":false,"scriptOffset":4016,"scriptStart":3984,"scriptEnd":4050,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:32:fb0"},{"id":"emc1:32:fb9","script":32,"offset":4025,"start":3984,"end":4050,"kind":1,"sub":1,"request":"1:1","stages":[],"confirmed":false,"scriptOffset":4025,"scriptStart":3984,"scriptEnd":4050,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:32:fb9"},{"id":"emc1:32:fc2","script":32,"offset":4034,"start":3984,"end":4050,"kind":1,"sub":1,"request":"1:1","stages":[],"confirmed":false,"scriptOffset":4034,"scriptStart":3984,"scriptEnd":4050,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:32:fc2"},{"id":"emc1:32:fcc","script":32,"offset":4044,"start":3984,"end":4050,"kind":1,"sub":1,"request":"1:1","stages":[],"confirmed":false,"scriptOffset":4044,"scriptStart":3984,"scriptEnd":4050,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:32:fcc"},{"id":"emc1:33:fe3","script":33,"offset":4067,"start":4064,"end":4071,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4067,"scriptStart":4064,"scriptEnd":4071,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:33:fe3"},{"id":"emc1:34:ff3","script":34,"offset":4083,"start":4080,"end":4087,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4083,"scriptStart":4080,"scriptEnd":4087,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:34:ff3"},{"id":"emc1:35:1003","script":35,"offset":4099,"start":4096,"end":4103,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4099,"scriptStart":4096,"scriptEnd":4103,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:35:1003"},{"id":"emc1:36:1013","script":36,"offset":4115,"start":4112,"end":4119,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4115,"scriptStart":4112,"scriptEnd":4119,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:36:1013"},{"id":"emc1:37:1023","script":37,"offset":4131,"start":4128,"end":4135,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4131,"scriptStart":4128,"scriptEnd":4135,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:37:1023"},{"id":"emc1:38:1033","script":38,"offset":4147,"start":4144,"end":4151,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4147,"scriptStart":4144,"scriptEnd":4151,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:38:1033"},{"id":"emc1:39:1043","script":39,"offset":4163,"start":4160,"end":4167,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4163,"scriptStart":4160,"scriptEnd":4167,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:39:1043"},{"id":"emc1:40:1053","script":40,"offset":4179,"start":4176,"end":4183,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4179,"scriptStart":4176,"scriptEnd":4183,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:40:1053"},{"id":"emc1:41:1063","script":41,"offset":4195,"start":4192,"end":4199,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4195,"scriptStart":4192,"scriptEnd":4199,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:41:1063"},{"id":"emc1:46:1133","script":46,"offset":4403,"start":4400,"end":4407,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4403,"scriptStart":4400,"scriptEnd":4407,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:46:1133"},{"id":"emc1:47:1143","script":47,"offset":4419,"start":4416,"end":4423,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4419,"scriptStart":4416,"scriptEnd":4423,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:47:1143"},{"id":"emc1:48:1153","script":48,"offset":4435,"start":4432,"end":4439,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4435,"scriptStart":4432,"scriptEnd":4439,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:48:1153"},{"id":"emc1:49:1163","script":49,"offset":4451,"start":4448,"end":4455,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":4451,"scriptStart":4448,"scriptEnd":4455,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:49:1163"},{"id":"emc1:79:1460","script":79,"offset":5216,"start":5168,"end":5228,"kind":1,"sub":0,"request":"1:0","stages":[],"confirmed":false,"scriptOffset":5216,"scriptStart":5168,"scriptEnd":5228,"observations":0,"lmt":[],"unavailable":false,"boundary":null,"frames":null,"chain":"pending:emc1:79:1460"}];</script><script type="module">async function loadG({refs,chain,missing}){
+ const unzip=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const get=async name=>{const r=await fetch('https://i.penguinlicker.dpdns.org/ct/data/'+name);if(!r.ok)throw Error('资源加载失败 '+r.status);return new Uint8Array(await r.arrayBuffer())};
+ const target=document.querySelector('#status');
+ target.textContent='正在读取任务与怪物资源…';
+ const result={},pages={};
+ const other=Promise.all(Object.entries(refs).map(async([k,v])=>{
+  const b=await get(v);
+  if(k==='pages'||k==='more')pages[k]=JSON.parse(new TextDecoder().decode(await unzip(b)));
+  else result[k]=b.toBase64?b.toBase64():btoa(Array.from({length:Math.ceil(b.length/16384)},(_,i)=>String.fromCharCode(...b.subarray(i*16384,(i+1)*16384))).join(''));
+ }));
+ const [chunks]=await Promise.all([Promise.all(chain.map(async name=>unzip(await get(name)))),other]);
+ Object.assign(result,pages.pages,pages.more);for(const k of missing)delete result[k];
+ let base=chunks[0];
+ for(const b of chunks.slice(1)){
+  const v=new DataView(b.buffer,b.byteOffset,b.byteLength),out=new Uint8Array(v.getUint32(0,true));
+  let j=0;
+  for(let i=4;i<b.length;){
+   const n=v.getUint32(i,true),ref=v.getUint32(i+4,true),at=ref&0x7fffffff;i+=8;
+   out.set(b.subarray(i,i+n),j);i+=n;j+=n;
+   if(ref){out.set((ref>>>31?out:base).subarray(at,at+4608),j);j+=4608}
+  }
+  if(j!==out.length)throw Error('快照长度不符');
+  base=out;
+ }
+ result.snapshot=base;
+ return result;
+}
+const ASSETS=await loadG(RESOURCE_MAP).catch(e=>{document.querySelector('#status').textContent=e.message;throw e});
+
+const $=id=>document.getElementById(id),status=$('status'),error=$('error'),list=$('actions'),search=$('search'),alias=$('alias'),note=$('note');
+const aliasKey="gtlxc_action_aliases_v1",defaultAliases={};
+const families=[["chain:7:34","chain:7:33","chain:7:32"]],variants={"7:34":["chain:7:34"],"7:33":["chain:7:33"],"7:32":["chain:7:32"],"7:31":[],"7:30":[],"7:29":[],"7:28":[],"7:27":[],"7:26":[],"7:23":[],"7:22":[],"7:21":[],"7:20":[],"7:19":[],"7:18":[],"7:16":[],"7:15":[],"7:14":[],"7:13":[],"7:12":[],"7:11":[],"7:10":[],"7:9":[],"7:8":[],"7:7":[],"7:5":[],"7:3":[],"7:2":[],"7:0":[],"1:12":[],"1:11":[],"1:10":[],"1:9":[],"2:7":[],"2:6":[],"2:5":[],"2:4":[],"2:3":[],"2:1":[],"1:1":[],"1:0":[]};
+const chainKey=seq=>'chain:'+seq.filter((x,i)=>!i||seq[i-1]!==x).join('>');
+const chainText=id=>id.slice(6).split('>').join(' → ');
+function normalize(raw){
+ const out={};
+ if(raw&&typeof raw==='object'&&!Array.isArray(raw)){
+  for(const [k,v] of Object.entries(raw)){
+   if(typeof v!=='string'||v.length>100)continue;
+   const id=siteMap[k]||k;
+   if(/^(?:\d{1,3}:\d{1,3}|chain:\d{1,3}:\d{1,3}(?:>\d{1,3}:\d{1,3})*)$/.test(id)&&(!siteMap[k]||!(id in raw)))
+    out[id]=aliasKey==='mhgu_action_aliases_v1'&&['7:101','7:239','chain:7:101>7:81>7:91','chain:7:239>7:235'].includes(id)&&v==='突进二连咬'?'二连咬':v;
+  }
+ }
+ return out;
+}
+function stored(){
+ const data=JSON.parse(localStorage.getItem(aliasKey)||'{}');
+ if(!data||Array.isArray(data)||typeof data!=='object')throw Error('别名存储格式异常');
+ return data;
+}
+function sharedNames(){
+ let direct={...defaultAliases};
+ try{Object.assign(direct,normalize(stored()))}catch(_){}
+ const result={...direct};
+ try{for(const [key,entry] of Object.entries(JSON.parse(localStorage.getItem(aliasKey+'_clips_v1')||'{}'))){
+  const req=siteMap[key];if(!req||!entry.stages)continue;
+  const seq=chainKey([req,...entry.stages]),ids=variants[req]??=[];
+  if(!ids.includes(seq))ids.push(seq);
+ }}catch{}
+ for(const [req,seqs] of Object.entries(variants)){
+  const names=new Set();
+  for(const id of seqs){
+   const name=direct[id]??direct[req]??'';
+   result[id]=name;names.add(name);
+  }
+  // A prediction has only the request, so never choose a branch name arbitrarily.
+  if(names.size===1)result[req]=[...names][0];
+  else if(names.size>1)result[req]=direct[req]||'';
+ }
+ return result;
+}
+
+const siteMap=Object.fromEntries(CATALOGUE.map(r=>[r.id,r.request]));
+$('fold').onclick=()=>{const v=$('panel').classList.toggle('collapsed');$('fold').textContent=v?'展开面板':'收起面板'};
+let refreshPlayback=()=>{};
+const clipKey=aliasKey+'_clips_v1';
+function learned(){try{return JSON.parse(localStorage.getItem(clipKey)||'{}')||{}}catch{return {}}}
+function record(r,data){
+ Object.assign(r,data);
+ r.chain=chainKey([r.request,...r.stages]);
+ const ids=variants[r.request]??=[];
+ if(!ids.includes(r.chain))ids.push(r.chain);
+}
+const known=learned();
+for(const r of CATALOGUE)if(!r.boundary&&known[r.id]?.boundary==='left-script')record(r,known[r.id]);
+function promote(r,frames){
+ const lmt=frames.map(f=>f.motion).filter((x,i,a)=>i===0||x!==a[i-1]);
+ const data={lmt,frames:r.frames,boundary:r.boundary,stages:r.stages};
+ try{localStorage.setItem(clipKey,JSON.stringify({...learned(),[r.id]:data}))}catch{}
+ const old=groups.get(r.chain),i=old.indexOf(r);
+ if(i>=0)old.splice(i,1);
+ if(!old.length)groups.delete(r.chain);
+ record(r,data);
+ if(!groups.has(r.chain))groups.set(r.chain,[]);
+ groups.get(r.chain).push(r);
+ aliases=sharedNames();fill(r.id);
+}
+
+const groups=new Map(),byId=new Map(),picked=new Map(),sites=$('sites');
+// Complete observed signatures only. A different follow-up is a distinct chain.
+function rebuildLmtPeers(groups,peers){
+ peers.clear();
+ const buckets=new Map();
+ for(const [id,entries] of groups){
+  if(!id.startsWith('chain:')||!entries.length)continue;
+  const signatures=new Set();
+  for(const r of entries){
+   if(r.boundary!=='left-script'||r.unavailable||!(r.frames>1)||!Array.isArray(r.lmt)||!r.lmt.length||
+      !r.lmt.every(n=>Number.isInteger(n)&&n>=0&&n<65535)){signatures.clear();break}
+   signatures.add(r.lmt.join(','));
+  }
+  if(!signatures.size)continue;
+  const signature=[...signatures].sort().join(';');
+  if(!buckets.has(signature))buckets.set(signature,[]);
+  buckets.get(signature).push(id);
+ }
+ for(const ids of buckets.values())if(ids.length>1)for(const id of ids)peers.set(id,ids);
+}
+const peers=new Map();
+for(const r of CATALOGUE){
+ if(!r.boundary&&!r.unavailable)r.chain='new:'+r.request;
+ if(!groups.has(r.chain))groups.set(r.chain,[]);
+ groups.get(r.chain).push(r);byId.set(r.id,r);
+}
+const key=r=>r.id;
+const current=()=>byId.get(sites.value);
+let aliases=sharedNames(),visible=new Map(),dirty=false;
+const display=id=>id.startsWith('new:')?id.slice(4)+' · 待播放':id.startsWith('chain:')?chainText(id):groups.get(id)[0].request+(groups.get(id)[0].unavailable?' · 未跑通':' · 达到上限')+' @'+groups.get(id)[0].scriptOffset.toString(16);
+const label=r=>display(r.chain)+(aliases[r.chain]?' · '+aliases[r.chain]:'');
+function updateInfo(reset=true){
+ const r=current(),ids=visible.get(list.value)||[];
+ if(reset){alias.value=r?aliases[r.chain]||'':'';dirty=false}
+ $('save').disabled=alias.disabled=$('replay').disabled=!r;
+ $('save').disabled=alias.disabled=!r||!r.chain.startsWith('chain:');
+ $('prev').disabled=list.selectedIndex<=0;
+ $('next').disabled=list.selectedIndex<0||list.selectedIndex+1>=list.length;
+ $('branches').hidden=!r||sites.length<2;
+ if(!r){note.textContent='没有匹配的编号';$('aliasLabel').textContent='动作别名';return}
+ $('branchTitle').textContent='查看编号和入口 · '+(sites.selectedIndex+1)+' / '+sites.length;
+ $('aliasLabel').textContent=!r.chain.startsWith('chain:')?'播放完整后可命名':ids.length>1?'一起命名 '+ids.map(display).join('、'):'给 '+display(r.chain)+' 起别名';
+ const lmt=r.lmt?.map(m=>(m>>8)+':'+(m&255)).join(' → ');
+ note.textContent=(r.unavailable?'该入口暂未跑通':r.boundary==='limit'?'样本达到时长上限':r.frames===1?'瞬时阶段':lmt?'LMT '+lmt:'')+
+  (r.stages.length?'\n本次播放 '+[r.request,...r.stages].join(' → '):'');
+}
+function selectSite(id){
+ const ids=visible.get(list.value)||[],all=ids.flatMap(k=>groups.get(k));
+ sites.replaceChildren(...all.map(r=>new Option(label(r)+' · #'+r.script+' @'+r.scriptOffset.toString(16)+(r.unavailable?' · 未跑通':''),r.id)));
+ const keep=id||picked.get(list.value);
+ if(all.some(r=>r.id===keep))sites.value=keep;
+ if(current())picked.set(list.value,sites.value);
+ updateInfo();
+}
+function fill(want=current()?.id){
+ rebuildLmtPeers(groups,peers);
+ const term=search.value.trim().toLowerCase().replace(/\s*(?:→|->|>)\s*/g,'>'),unnamed=$('unnamed').checked;
+ const seen=new Set(),opts=[];let match,chosen,total=0,named=0;
+ visible.clear();
+ for(const [req] of groups){
+  if(seen.has(req))continue;
+  if(req.startsWith('pending:')&&(!$('pending').checked||unnamed))continue;
+  const family=$('merged').checked&&peers.get(req)||[req];
+  const ids=family.filter(id=>(aliases[id]||'')===(aliases[req]||''));
+  ids.forEach(k=>seen.add(k));if(req.startsWith('chain:'))total++;
+  if(aliases[req])named++;
+  if(unnamed&&aliases[req])continue;
+  const rows=ids.flatMap(k=>groups.get(k));
+  const hit=term&&rows.find(r=>/^\d+:\d+$/.test(term)?r.request===term:term.includes('>')?r.chain==='chain:'+term:
+     r.id===term||'0x'+r.scriptOffset.toString(16)===term||label(r).toLowerCase().includes(term));
+  if(term&&!hit)continue;
+  if(rows.some(r=>r.id===want))chosen=req;
+  if(hit&&(!match||chosen===req))match=hit.id;
+  visible.set(req,ids);
+  opts.push(new Option(ids.map(display).join(' / ')+(aliases[req]?' · '+aliases[req]:''),req));
+ }
+ list.replaceChildren(...opts);
+ if(chosen)list.value=chosen;
+ selectSite(term?match:want);
+ $('count').textContent='已命名 '+named+' / '+total+' · 列表 '+list.length+' 项';
+}
+function refresh(){
+ const next=sharedNames();
+ if(JSON.stringify(next)===JSON.stringify(aliases))return;
+ const draft=alias.value,id=current()?.id,editing=dirty;
+ aliases=next;fill(id);refreshPlayback();
+ if(editing&&current()?.id===id){alias.value=draft;dirty=true}
+}
+alias.oninput=()=>dirty=true;
+window.addEventListener('storage',e=>{if(!e.key||e.key===aliasKey)refresh()});
+window.addEventListener('pageshow',refresh);
+window.addEventListener('focus',refresh);
+function saveChanges(changes){
+ localStorage.setItem(aliasKey,JSON.stringify({...stored(),...changes}));
+ aliases=sharedNames();dirty=false;
+}
+$('save').onclick=()=>{
+ const r=current();if(!r||!r.chain.startsWith('chain:'))return;
+ const next=sharedNames(),ids=visible.get(list.value),v=alias.value.trim();
+ if(ids.some(id=>next[id]!==aliases[id])){refresh();error.textContent='别名已在其他页面改变，请核对后保存';return}
+ const patch=Object.fromEntries(ids.map(id=>[id,v]));
+ // Preserve the other labels when splitting a previously inherited name.
+ if(!$('merged').checked)for(const id of peers.get(r.chain)||[]){
+  if(id!==r.chain)patch[id]=next[id]||'';
+ }
+ try{saveChanges(patch)}catch(e){error.textContent='别名保存失败 '+e.message;return}
+ const oldIndex=list.selectedIndex;
+ fill(r.id);
+ if($('unnamed').checked&&v&&list.length){list.selectedIndex=Math.min(oldIndex,list.length-1);selectSite()}
+ refreshPlayback();
+};
+$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,monster:aliasKey,aliases},null,2)],{type:'application/json'}));a.download=aliasKey+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async ev=>{try{
+ const f=ev.target.files[0];if(!f)return;
+ if(f.size>1000000)throw Error('文件过大');
+ const d=JSON.parse(await f.text());
+ if(d.monster&&d.monster!==aliasKey)throw Error('这是其他怪物的别名文件');
+ if(!d.aliases||typeof d.aliases!=='object'||Array.isArray(d.aliases))throw Error('格式不正确');
+ saveChanges(normalize(d.aliases));fill();refreshPlayback();
+}catch(e){error.textContent='导入失败 '+e.message}finally{ev.target.value=''}};
+function raw(k){if(k==='snapshot')return ASSETS[k].slice();return Uint8Array.from(atob(ASSETS[k]),x=>x.charCodeAt(0))}async function bytes(k){return new Uint8Array(await new Response(new Blob([raw(k)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}async function txt(k){return new TextDecoder().decode(await bytes(k))}const moduleUrl=t=>URL.createObjectURL(new Blob([t],{type:'text/javascript'}));
+try{
+ const core=moduleUrl(await txt('core')),three=moduleUrl((await txt('three')).replaceAll("'./three.core.js'",JSON.stringify(core))),THREE=await import(three);globalThis.__THREE=THREE;
+ const controlUrl=moduleUrl((await txt('controls')).replaceAll("from 'three'",`from ${JSON.stringify(three)}`)),{OrbitControls}=await import(controlUrl);
+ const monsterUrl=moduleUrl((await txt('monster')).replace("import * as THREE from 'three';",'const THREE=globalThis.__THREE;')),{Monster}=await import(monsterUrl);
+ const canvas=$('world'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0x111a20);
+ const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xd8e8ef,0x4b3329,2));const sun=new THREE.DirectionalLight(0xffd5ae,2);sun.position.set(1000,2500,1700);scene.add(sun);
+ const camera=new THREE.PerspectiveCamera(48,1,1,30000),controls=new OrbitControls(camera,canvas);controls.maxPolarAngle=Math.PI/2-0.01;controls.target.set(0,300,0);camera.position.set(2100,1800,3900);controls.update();
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(50000,50000),new THREE.MeshStandardMaterial({color:0x36423e,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;scene.add(floor);
+ const monster=new Monster(scene),mesh=JSON.parse(await txt('mesh')),texture=new THREE.TextureLoader().load('data:image/png;base64,'+ASSETS.texture);monster._build(mesh,texture);
+ const cache=new Map();let activeClip=null,activeKey='',generation=0,poseAt=0,lastTime=performance.now(),shown=-1,offsets=new THREE.Vector3(),scale=[1,1,1],ready=false;
+ const workerSource=`
+ let engine,initial,generation=0,pending=null,running=false,metadata,assets,compiler;
+ function raw(k){if(k==='snapshot')return assets[k];return Uint8Array.from(atob(assets[k]),x=>x.charCodeAt(0))}
+ async function bytes(k){return new Uint8Array(await new Response(new Blob([raw(k)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
+ async function txt(k){return new TextDecoder().decode(await bytes(k))}
+ function capture(f){return {position:f.monster_position.slice(),angle:f.angle,action:f.action.slice(0,2),motion:f.motion_index,frame:f.motion_frame,bones:engine.boneMatrices().map(b=>b.slice())}}
+ async function run(){if(running||!engine)return;running=true;try{while(pending){const task=pending;pending=null;try{
+ engine.resetResearch();const xyz=engine.snapshot().monster_position;await engine.advance([xyz[0],xyz[1],xyz[2]+800]);if(task.id!==generation)continue;
+ let result=await engine.advance(undefined,false,{scriptOffset:task.scriptOffset});if(task.id!==generation)continue;
+ const first=task.request;let count=0;
+ for(;count<900;count++){if(task.id!==generation)break;const f=result.frame;if(count&&engine.researchRuntime().vmEntries){const r=engine.researchRuntime();if(r.script<task.scriptStart||r.script>=task.scriptEnd)break;}
+ postMessage({type:'frame',id:task.id,key:task.key,actual:first,frame:capture(f)});
+ await new Promise(resolve=>setTimeout(resolve,0));if(task.id!==generation)break;
+ result=await engine.advance()}
+ if(task.id===generation)postMessage({type:'done',id:task.id,key:task.key,count,capped:count>=900});
+ }catch(e){if(task.id===generation)postMessage({type:'error',id:task.id,message:e.stack||String(e)})}}
+ }finally{running=false;if(pending)run()}}
+ onmessage=async ev=>{const d=ev.data;if(d.type==='init'){try{assets=d.assets;metadata=d.metadata;compiler=d.compiler;
+ const source=await txt('engine'),url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));const {createEngine}=await import(url);URL.revokeObjectURL(url);
+  // Ordinary HTTP hosting can serve local side modules. The engine still
+ // verifies source bytes and their validity masks against its own snapshot.
+ let moduleIndex;
+ async function localModule(page,base){
+  try{
+   const url=new URL('https://i.penguinlicker.dpdns.org/ct/modules/',base);
+   moduleIndex??=fetch(new URL('pages.json',url),{cache:'no-cache'}).then(r=>r.ok?r.json():null);
+   const key=metadata.startTick+(metadata.snapshotTag||'')+'/'+page.toString(16);
+   const row=(await moduleIndex)?.[key];
+   if(!row)return null;
+   const [sha,sourceSha256,validSha256]=row;
+   if(!/^[a-f0-9]{64}$/.test(sha))return null;
+   const r=await fetch(new URL(sha+'.bin',url));
+   if(!r.ok)return null;
+   const b=await r.arrayBuffer();
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+   if(digest!==sha)return null;
+   const bytes=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+   return {bytes,sourceSha256,validSha256};
+  }catch{return null}
+ }
+const sideProvider=async page=>{const stem='side_'+page.toString(16);if(assets[stem+'.wasm']){const info=JSON.parse(await txt(stem+'.json'));return {bytes:await bytes(stem+'.wasm'),sourceSha256:info.sha256,validSha256:info.valid_sha256}}const local=await localModule(page,compiler);if(local)return local;const r=await fetch(compiler+metadata.startTick+(metadata.snapshotTag||'')+'/'+page.toString(16));if(!r.ok)throw Error('代码页服务 HTTP '+r.status);return {bytes:await r.arrayBuffer(),sourceSha256:r.headers.get('X-Source-SHA256'),validSha256:r.headers.get('X-Valid-SHA256')}};
+ engine=await createEngine({wasmBytes:await bytes('aiwasm'),snapshotGzip:raw('snapshot'),metadata,sideProvider,experimentalUnitManager:true,researchOnly:true,onProgress:m=>postMessage({type:'progress',message:m})});initial=engine.snapshot();postMessage({type:'ready',initial,parts:engine.partState(),scale:engine.modelScale(),frame:capture(initial)});run()
+ }catch(e){postMessage({type:'error',message:e.stack||String(e)})}}else if(d.type==='select'){generation=d.id;pending=d;run()}else if(d.type==='cancel'){generation=d.id;pending=null}};
+ `;
+ const worker=new Worker(moduleUrl(workerSource));worker.onerror=e=>{status.textContent='后台动作环境出错';error.textContent=e.message};
+ function renderPose(f){monster.pos.set(...f.position).sub(offsets);monster.yaw=(f.angle&65535)*Math.PI*2/65536;monster.syncTransform();monster.root.scale.set(...scale);monster.animGroup.position.set(0,0,0);monster.animGroup.quaternion.identity();const root=new THREE.Vector3(...f.bones[0].slice(0,3)).sub(new THREE.Vector3(...f.position)).applyAxisAngle(new THREE.Vector3(0,1,0),-monster.yaw);root.set(root.x/scale[0],root.y/scale[1],root.z/scale[2]);for(let i=0;i<f.bones.length;i++){const b=monster.boneObjs[i],v=f.bones[i];if(i===0)b.position.copy(root);else b.position.set(v[4],v[5],v[6]);b.quaternion.set(v[8],v[9],v[10],v[11]).normalize();b.scale.set(v[12],v[13],v[14])}monster.root.updateMatrixWorld(true);monster.skeleton.update()}
+ function selectClip(k){const clip=cache.get(k);if(!clip)return;activeClip=clip;activeKey=k;poseAt=0;shown=-1;lastTime=performance.now();status.textContent=clip.done?(clip.capped?'片段已生成（达到长度上限）':`动作 ${byId.get(k).request} · ${clip.frames.length} 帧循环`):`正在生成 ${byId.get(k).request} · ${clip.frames.length} 帧`;error.textContent=''}
+ worker.onmessage=ev=>{const d=ev.data;if(d.type==='progress'){if(!ready)status.textContent=d.message;return}if(d.type==='ready'){window.jlgParts.init(d.parts);ready=true;offsets.set(...d.initial.monster_position);scale=d.scale;renderPose(d.frame);fill();choose();return}if(d.type==='error'){if(d.id===undefined||d.id===generation){status.textContent='动作生成停止';error.textContent=d.message}return}if(d.id!==generation)return;if(d.type==='frame'){let clip=cache.get(d.key);if(!clip){clip={frames:[],actual:d.actual,done:false};cache.set(d.key,clip);selectClip(d.key)}clip.frames.push(d.frame);if(clip.frames.length===1||clip.frames.length%15===0)status.textContent=`正在生成 ${byId.get(d.key).request} · ${clip.frames.length} 帧`}else if(d.type==='done'){const clip=cache.get(d.key);if(!clip){status.textContent='原程序没有生成可显示的动作';return}clip.done=true;clip.capped=d.capped;
+ const r=CATALOGUE.find(x=>key(x)===d.key);if(r){r.frames=clip.frames.length;r.boundary=d.capped?'limit':'left-script';r.stages=[];let last=r.request;for(const f of clip.frames){const a=f.action.join(':');if(a!==last)r.stages.push(a);last=a}if(!d.capped&&!r.chain.startsWith('chain:'))promote(r,clip.frames);updateInfo(false);if(r.chain.startsWith('chain:')&&chainKey([r.request,...r.stages])!==r.chain){alias.disabled=$('save').disabled=true;error.textContent='本次派生与记录不符，已暂停命名'}}status.textContent=d.capped?'片段已生成（达到长度上限）':`动作 ${byId.get(d.key).request} · ${clip.frames.length} 帧循环`}};
+ const workerAssets=Object.fromEntries(Object.entries(ASSETS).filter(([k])=>k==='engine'||k==='aiwasm'||k==='snapshot'||k.startsWith('side_')));worker.postMessage({type:'init',assets:workerAssets,metadata:JSON.parse(await txt('metadata')),compiler:new URL('https://i.penguinlicker.dpdns.org/codexjmr/compiler/page/',location.href).href});
+ function choose(force=false){
+  if(!ready)return;
+  const r=current();generation++;worker.postMessage({type:'cancel',id:generation});
+  if(!r){$('meta').textContent='';activeClip=null;activeKey='';status.textContent='没有匹配项';return}
+  const k=r.id;updateInfo();
+  if(r.unavailable&&!force){activeClip=null;activeKey=k;$('meta').textContent='';status.textContent='这一入口暂未跑通，可切换入口或重新生成';error.textContent='';return}if(cache.get(k)?.done&&!force){selectClip(k);return}
+  if(activeClip&&!activeClip.done)cache.delete(activeKey);
+  while(cache.size>=10)cache.delete(cache.keys().next().value);
+  cache.delete(k);activeClip=null;activeKey=k;status.textContent='正在生成 '+r.request+'…';error.textContent='';
+  worker.postMessage({type:'select',id:generation,key:k,scriptOffset:r.scriptOffset,scriptStart:r.scriptStart,scriptEnd:r.scriptEnd,request:r.request})
+ }
+ refreshPlayback=()=>{if(sites.value!==activeKey)choose()};
+ list.onchange=()=>{selectSite();choose()};
+ sites.onchange=()=>{picked.set(list.value,sites.value);choose()};
+ $('pending').onchange=$('merged').onchange=search.oninput=$('unnamed').onchange=()=>{fill();refreshPlayback()};
+ $('replay').onclick=()=>choose(true);
+ for(const [id,step] of [['prev',-1],['next',1]])$(id).onclick=()=>{list.selectedIndex+=step;list.onchange()};
+ fill();
+ function draw(now){const dt=Math.min(.2,(now-lastTime)/1000);lastTime=now;if(activeClip?.frames.length){poseAt=(poseAt+dt*30)%activeClip.frames.length;const index=Math.floor(poseAt);if(index!==shown){const f=activeClip.frames[index];renderPose(f);shown=index;$('meta').textContent=`脚本请求 ${activeClip.actual} · 当前阶段 ${f.action.join(':')}\n动画 ${f.motion===65535?'无效 0xffff':'0x'+f.motion.toString(16)} · 帧 ${f.frame.toFixed(1)}\n片段 ${index+1} / ${activeClip.frames.length}`}}const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;if(w>700)camera.setViewOffset(w,h,-Math.min(170,w*.18),0,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix()}const next=monster.pos.clone().add(new THREE.Vector3(0,300,0)),delta=next.clone().sub(controls.target);camera.position.add(delta);controls.target.copy(next);controls.update();renderer.render(scene,camera);requestAnimationFrame(draw)}requestAnimationFrame(draw);
+}catch(e){status.textContent='动作图鉴初始化失败';error.textContent=e.stack||String(e)}
+</script></body></html>

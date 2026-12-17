@@ -1,0 +1,593 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>天彗龙 · 原程序实验</title><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font:14px system-ui,'Microsoft YaHei',sans-serif;background:#10171d;color:#ecf2f3}canvas{display:block;width:100%;height:100%;touch-action:none}#panel{position:fixed;top:14px;left:14px;width:min(340px,calc(100% - 28px));background:#131d24ee;border:1px solid #34464b;border-radius:12px;padding:15px;box-shadow:0 8px 30px #0007}h1{font-size:19px;margin:0 0 8px}p{line-height:1.55;color:#bdcbd0;margin:8px 0}.status{color:#f5bf81}.stats{font:12px/1.7 ui-monospace,monospace;white-space:pre-wrap}button{background:#31484a;color:#fff;border:0;border-radius:6px;padding:8px;cursor:pointer}#hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#131d24e8;border-radius:8px;padding:8px 12px;white-space:nowrap}#error{color:#ff9d91;word-break:break-word}
+#joystick{position:fixed;left:24px;bottom:26px;width:132px;height:132px;border:2px solid #8fc3bd88;border-radius:50%;background:#152b2bc0;touch-action:none;user-select:none}#stick{position:absolute;left:42px;top:42px;width:44px;height:44px;border-radius:50%;background:#83d0c7b8;pointer-events:none}@media(max-width:600px){#joystick{width:112px;height:112px;left:18px;bottom:18px}#stick{left:34px;top:34px}}#jmr-monitor-button{position:fixed;z-index:12;right:12px;top:12px;background:#375b58}#jmr-monitor{position:fixed;z-index:11;right:12px;top:54px;width:min(350px,calc(100% - 24px));max-height:55vh;overflow:auto;background:#101c23f2;border:1px solid #587773;border-radius:10px;padding:12px;color:#eef7f5;box-shadow:0 8px 30px #0008}#jmr-monitor[hidden]{display:none}#jmr-monitor h2{font-size:16px;margin:0 0 8px}#jmr-current[data-fall]::before,.jmr-fell{display:inline-block;font:bold 13px/1.5 sans-serif;border-radius:4px;padding:0 5px;margin-right:5px;background:#ffd27f;color:#302010}#jmr-current[data-fall]::before{content:"坠"}#jmr-current{font-size:14px;line-height:1.5;overflow-wrap:anywhere;color:#fff}#jmr-detail,#jmr-history{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;color:#bfd2cd;overflow-wrap:anywhere}#jmr-history{border-top:1px solid #45615b;margin-top:8px;padding-top:8px}@media(max-width:600px){#jmr-monitor{top:50px;max-height:42vh;font-size:12px}}#range-toggle{position:fixed;right:114px;top:12px;z-index:13}
+#range-toggle[aria-pressed=true],#range-pick[aria-pressed=true]{background:#126c66;box-shadow:inset 0 0 0 1px #67d1bd}
+#range-box{position:fixed;right:12px;top:56px;width:min(325px,calc(100vw - 24px));max-height:60vh;overflow:auto;z-index:10;background:#101c23ed;border:1px solid #54736e;border-radius:11px;padding:12px;color:#eef7f5;font-size:13px;line-height:1.55}
+#range-box small,#range-info,#range-point{color:#a9c5c1;font-size:12px}
+#range-box button,#range-box select{background:#294448;color:#e5f8f5;border:0;border-radius:6px;padding:6px;font-size:12px;max-width:56%}
+#range-box button:disabled{opacity:.45}
+#range-box .rline{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:4px 0}
+#range-now{color:#ffd79c;padding:4px 0}
+#range-legend{border-top:1px solid #395654;display:flex;gap:3px 10px;flex-wrap:wrap;padding:6px 0;margin-top:5px}
+#range-weights div{display:flex;justify-content:space-between;gap:6px}
+#range-weights b{font-variant-numeric:tabular-nums}
+.range-label{position:fixed;padding:2px 6px;border-radius:5px;font-size:12px;background:#0c151ae0;pointer-events:none;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-100%);z-index:1}
+#panel{z-index:2;max-height:72vh;overflow:auto}
+#joystick{z-index:3}
+body.ranging #hint,body.ranging #panel p,body.ranging #panel h1,body.ranging #panel label,body.ranging #panel br,body.ranging #panel a,body.ranging #stats{display:none}
+body.ranging #panel{width:min(260px,calc(100vw - 238px));padding:7px}
+body.ranging #panel button{padding:6px;margin:2px}
+@media(max-width:720px){body.ranging #panel{width:auto;max-width:calc(100vw - 146px);top:auto;left:auto;right:8px;bottom:8px}body.ranging #status{font-size:11px}#range-box{max-height:44vh}body.ranging #near,body.ranging #reset{display:none}}
+#forecast{position:fixed;top:12px;right:108px;z-index:13}
+#forecast[aria-pressed=true]{background:#126c66;outline:1px solid #67d1bd}
+#forecast-box{position:fixed;right:12px;top:56px;width:min(270px,65vw);max-height:50vh;overflow:auto;z-index:10;background:#101c23ed;border:1px solid #54736e;border-radius:10px;padding:12px;font-size:13px;line-height:1.55}
+#forecast-list div{display:flex;justify-content:space-between;gap:10px}
+#forecast-list{margin:6px 0}#forecast-note{color:#ffd79c}#forecast-status,#forecast-box small{color:#a9c5c1;font-size:12px}
+.floor-label{position:fixed;padding:4px 7px;border-left:4px solid;background:#101c23dc;white-space:pre;transform:translate(-50%,-50%);font:12px/1.4 system-ui;border-radius:5px;pointer-events:none;z-index:1}
+@media(max-width:620px){body:not(.ranging) #panel{top:58px;max-height:53vh}#forecast-box{max-height:37vh}}
+.floor-label{pointer-events:auto;cursor:pointer}
+#hunter-posture[aria-pressed=true]{background:#934726;color:white}
+</style></head><body><canvas id="world"></canvas><div id="panel"><style id="lab-style">#partBox{margin-top:6px;border-top:1px solid #527070;padding-top:5px;font-size:12px;line-height:1.55}
+#partBox summary{cursor:pointer;color:#9cddd4;padding:3px 0}
+#partBox button,#partBox input{font:inherit;border:1px solid #517077;min-width:0;width:100%;padding:6px;margin:2px 0;overflow-wrap:anywhere}
+#partBox #partChoice{text-align:left;background:#192c34;padding-right:25px;position:relative}
+#partChoice:after{content:'▾';position:absolute;right:8px;top:4px;color:#9cddd4;font-size:16px}
+#partChoice[aria-expanded=true]:after{content:'▴'}
+#partList{max-height:min(190px,26vh);overflow:auto;overscroll-behavior:contain}
+#partList button{text-align:left;background:#172630}
+#partList button[aria-pressed=true]{background:#126c66}
+#partBox .partEdit{display:flex;gap:3px;align-items:center}
+#partBox #partSave{width:auto;flex:none}
+#partBox #partHit{background:#975328;color:white}
+#partBox button:disabled{opacity:.55}
+#partResult{white-space:pre-line;color:#ffd399}
+#partLive{color:#a1dfd6}
+#languages{display:flex;gap:2px;align-items:center;margin:0 0 6px;flex-wrap:wrap}
+#languages button,body.ranging #languages button{font:12px system-ui;flex:none;width:auto;cursor:pointer;padding:4px 8px;border-radius:5px;background:#203439;border:1px solid #466263;color:#cee0e1;margin:0}
+#languages button[aria-pressed=true]{background:#126c66;color:white;border-color:#7ccabe}
+#panel{overflow:auto;overscroll-behavior:contain}
+body.ranging #panel:has(#partBox[open]){top:58px;left:10px;bottom:auto;right:auto;max-height:62vh}
+#panel:has(#partHit){top:54px;max-height:calc(100dvh - 76px);padding:10px}
+#panel:has(#partHit) #partHit{display:block}
+#panel:has(#partHit) button{margin-block:2px}
+html[lang=en] #forecast,html[lang=en] #range-toggle,html[lang=en] #jmr-monitor-button{font-size:12px;padding:7px}
+html[lang=en] #range-toggle{right:112px}
+html[lang=en] body:has(#range-toggle) #forecast{right:187px}
+html[lang=en] #forecast{right:112px}
+@media(max-width:620px){body:not(.ranging) #panel:has(#partHit){max-height:calc(100dvh - 215px);width:min(340px,calc(100vw - 28px))}}
+</style><div id="languages" role="group" aria-label="Language"><button type="button" lang="zh">中文</button><button type="button" lang="ja">日本語</button><button type="button" lang="en">EN</button></div><script id="lab-lang">(()=>{
+ const dict={"红兜": ["紅兜", "Redhelm"], "大雪主": ["大雪主", "Snowbaron"], "矛碎": ["矛砕", "Stonefist"], "紫毒姬": ["紫毒姫", "Dreadqueen"], "岩穿": ["岩穿", "Drilltusk"], "白疾风": ["白疾風", "Silverwind"], "宝缠": ["宝纏", "Crystalbeard"], "独眼": ["隻眼", "Deadeye"], "黑炎王": ["黒炎王", "Dreadking"], "金雷公": ["金雷公", "Thunderlord"], "荒钩爪": ["荒鉤爪", "Grimclaw"], "烬灭刃": ["燼滅刃", "Hellblade"], "胧隐": ["朧隠", "Nightcloak"], "铠裂": ["鎧裂", "Rustrazor"], "天眼": ["天眼", "Soulseer"], "青电主": ["青電主", "Boltreaver"], "银岭": ["銀嶺", "Elderfrost"], "鏖魔": ["鏖魔", "Bloodbath"], "雌火龙": ["リオレイア", "Rathian"], "雄火龙": ["リオレウス", "Rathalos"], "奇怪龙": ["フルフル", "Khezu"], "岩龙": ["バサルモス", "Basarios"], "铠龙": ["グラビモス", "Gravios"], "角龙": ["ディアブロス", "Diablos"], "大怪鸟": ["イャンクック", "Yian Kut-Ku"], "毒怪鸟": ["ゲリョス", "Gypceros"], "水龙": ["ガノトトス", "Plesioth"], "麒麟": ["キリン", "Kirin"], "老山龙": ["ラオシャンロン", "Lao-Shan Lung"], "黑龙": ["ミラボレアス", "Fatalis"], "蓝速龙王": ["ドスランポス", "Velocidrome"], "黄速龙王": ["ドスゲネポス", "Gendrome"], "红速龙王": ["ドスイーオス", "Iodrome"], "沙龙王": ["ドスガレオス", "Cephadrome"], "黑狼鸟": ["イャンガルルガ", "Yian Garuga"], "盾蟹": ["ダイミョウザザミ", "Daimyo Hermitaur"], "镰蟹": ["ショウグンギザミ", "Shogun Ceanataur"], "桃毛兽王": ["ババコンガ", "Congalala"], "雪狮子王": ["ドドブランゴ", "Blangonga"], "金狮子": ["ラージャン", "Rajang"], "钢龙": ["クシャルダオラ", "Kushala Daora"], "霞龙": ["オオナズチ", "Chameleos"], "炎王龙": ["テオ・テスカトル", "Teostra"], "大野猪王": ["ドスファンゴ", "Bulldrome"], "轰龙": ["ティガレックス", "Tigrex"], "霸龙": ["アカムトルム", "Akantor"], "白速龙王": ["ドスギアノス", "Giadrome"], "熔岩龙": ["ヴォルガノス", "Lavasioth"], "迅龙": ["ナルガクルガ", "Nargacuga"], "崩龙": ["ウカムルバス", "Ukanlos"], "冰牙龙": ["ベリオロス", "Barioth"], "恐暴龙": ["イビルジョー", "Deviljho"], "土砂龙": ["ボルボロス", "Barroth"], "爆锤龙": ["ウラガンキン", "Uragaan"], "海龙": ["ラギアクルス", "Lagiacrus"], "水兽": ["ロアルドロス", "Royal Ludroth"], "炎戈龙": ["アグナコトル", "Agnaktor"], "煌黑龙": ["アルバトリオン", "Alatreon"], "尾锤龙": ["ドボルベルク", "Duramboros"], "潜口龙": ["ハプルボッカ", "Nibelsnarf"], "雷狼龙": ["ジンオウガ", "Zinogre"], "岚龙": ["アマツマガツチ", "Amatsu"], "青熊兽": ["アオアシラ", "Arzuros"], "白兔兽": ["ウルクスス", "Lagombi"], "赤甲兽": ["ラングロトラ", "Volvidon"], "碎龙": ["ブラキディオス", "Brachydios"], "奇猿狐": ["ケチャワチャ", "Kecha Wacha"], "鬼蛙": ["テツカブラ", "Tetsucabra"], "化鲛": ["ザボアザギル", "Zamtrios"], "绞蛇龙": ["ガララアジャラ", "Najarala"], "重甲虫": ["ゲネル・セルタス", "Seltas Queen"], "影蜘蛛": ["ネルスキュラ", "Nerscylla"], "黑蚀龙": ["ゴア・マガラ", "Gore Magala"], "天回龙": ["シャガルマガラ", "Shagaru Magala"], "彻甲虫": ["アルセルタス", "Seltas"], "千刃龙": ["セルレギオス", "Seregios"], "夜鸟": ["ホロロホルル", "Malfestio"], "斩龙": ["ディノバルド", "Glavenus"], "电龙": ["ライゼクス", "Astalos"], "泡狐龙": ["タマミツネ", "Mizutsune"], "巨兽": ["ガムート", "Gammoth"], "骸龙": ["オストガロア", "Nakarkos"], "跳狗龙王": ["ドスマッカォ", "Great Maccao"], "天彗龙": ["バルファルク", "Valstrax"], "阁螳螂·墟城": ["アトラル・ネセト", "Ahtal-Neset"], "阁螳螂": ["アトラル・カ", "Ahtal-Ka"], "红黑龙": ["紅龍ミラボレアス", "Crimson Fatalis"], "金火龙": ["リオレイア希少種", "Gold Rathian"], "银火龙": ["リオレウス希少種", "Silver Rathalos"], "祖龙": ["ミラルーツ", "White Fatalis"], "激昂金狮子": ["激昂したラージャン", "Furious Rajang"], "惶怒恐暴龙": ["怒り喰らうイビルジョー", "Savage Deviljho"], "猛爆碎龙": ["猛り爆ぜるブラキディオス", "Raging Brachydios"], "混沌黑蚀龙": ["渾沌に呻くゴア・マガラ", "Chaotic Gore Magala"], "G 位怪物 · 战斗研究": ["G級モンスター・戦闘研究", "G-Rank · Battle Lab"], "全部 G 位": ["G級一覧", "All G-Rank"], "任务倍率与验证范围": ["クエスト倍率と検証範囲", "Quest multipliers and scope"], "读取任务中": ["読込中", "Loading quests"], "名称、拼音缩写、任务编号": ["名前・略称・クエスト番号", "Name, abbreviation or quest ID"], "搜索": ["検索", "Search"], "全部": ["すべて", "All"], "超特": ["超特殊許可", "EX"], "常规": ["通常", "Regular"], "狞猛化": ["獰猛化", "Hyper "], "只看已开放": ["公開済みのみ", "Available only"], "已开放": ["公開済み", "available"], "当前": ["現在", "Showing "], "项": ["件", "entries"], "任务体力": ["クエスト体力", "Quest HP"], "样本体力": ["初期体力", "Starting HP"], "样本 HP": ["初期 HP", "Starting HP"], "体 ×": ["体力 ×", "HP ×"], "攻 ×": ["攻撃 ×", "ATK ×"], "任务": ["クエスト", "Quest"], "攻击": ["攻撃", "ATK"], "查看状态": ["状態を見る", "View status"], "进入战斗": ["戦闘へ", "Battle"], "没有匹配的怪物": ["該当なし", "No matching monsters"], "任务列表加载失败，请刷新重试": ["再読み込みしてください", "Quest list failed to load. Refresh to retry."], "部分区域按当前站位计算": ["一部の範囲は現在地で計算", "Some areas use point queries"], "有未解预判区域": ["未解析の範囲あり", "Some regions unresolved"], "狞猛部位以「狞」标记": ["獰猛部位は「獰」で表示", "Hyper parts marked H"], "栈初值待核": ["スタック初期値未検証", "Stack values unverified"], "唤醒待核": ["覚醒未検証", "Wake-up unverified"], "开始后点伤害按钮": ["開始後にダメージを入力", "Apply damage after starting"], "仅观察到": ["確認済み", "Only observed"], "缺少要塞流程": ["砦の進行未実装", "Fort sequence unavailable"], "仅显示主模型": ["本体のみ", "Main model only"], "附肢待核": ["付属部位未検証", "Appendages unverified"], "仅供看动作": ["動作確認用", "Motion preview only"], "次更新停在": ["更新で停止", "updates, stalled at"], "独立阶段": ["独立フェーズ", "Isolated phase"], "未接跨阶段切换": ["フェーズ移行なし", "No phase transition"], "特殊动作附属资源待核": ["特殊動作の素材未検証", "Special assets unverified"], "原程序实验": ["原作コード実験", "Native AI Lab"], "打开原程序动作图鉴": ["行動図鑑を開く", "Open action atlas"], "完整行为图鉴": ["行動図鑑", "Action atlas"], "动作图鉴": ["行動図鑑", "Action atlas"], "返回战斗模拟器": ["戦闘に戻る", "Back to battle"], "正在加载模型": ["モデル読込中", "Loading model"], "正在加载原程序与模型": ["コードとモデルを読込中", "Loading code and model"], "正在读取任务与怪物资源": ["クエストとモンスターを読込中", "Loading quest and monster"], "正在准备原程序代码页": ["コードページを準備中", "Loading code page"], "代码页服务": ["コードページサービス", "Code service"], "开始": ["開始", "Start"], "继续": ["再開", "Resume"], "暂停": ["一時停止", "Pause"], "已暂停": ["一時停止中", "Paused"], "重新开始": ["やり直す", "Restart"], "重置视角": ["視点リセット", "Reset camera"], "视角跟随怪物": ["モンスター追従", "Follow monster"], "猎人站立": ["ハンター立ち", "Standing"], "猎人摔倒": ["ハンター転倒", "Knocked down"], "切换怪物读取的猎人动作类别，保持到下次点击": ["次のタップまでハンターの状態を変更", "Switch hunter state until tapped again"], "猎人移至怪物附近": ["モンスターの近くへ", "Move closer"], "造成 1% 伤害": ["1% ダメージ", "Deal 1% damage"], "猎人移动摇杆": ["移動スティック", "Movement stick"], "开局种子": ["初期シード", "Seed"], "每局随机": ["毎回ランダム", "Random"], "固定": ["固定", "Fixed"], "旧版": ["旧版", "Legacy"], "用虚拟摇杆或 WASD / 方向键移动猎人；点击地面设置位置，拖动画面旋转视角。": ["スティック、WASD、矢印キーで移動。地面をタップして移動、ドラッグで視点回転。", "Move with the stick, WASD or arrow keys. Tap the ground to reposition. Drag to orbit."], "怪物由本设备的原程序代码驱动。平地研究场景：猎人固定地面高度，怪物在无地图的原程序环境中运行；不包含猎人受击。每个页面独立运行。": ["端末上で原作コードを実行。平地でハンターの高さは固定。マップとハンターの被弾処理はありません。各ページは独立しています。", "Original code runs locally on flat ground. Hunter height is fixed. No map or hunter hit detection. Each page runs independently."], "可先设置猎人位置和开局种子": ["位置とシードを設定できます", "Set hunter position and seed before starting"], "本机原程序运行中": ["端末で実行中", "Running locally"], "原程序运行已停止": ["実行停止", "Execution stopped"], "第": ["第", "#"], "次更新": ["更新", "updates"], "更新耗时": ["処理時間", "Update time"], "怪物动作": ["行動", "Action"], "猎人坐标": ["ハンター座標", "Hunter position"], "距离": ["距離", "Distance"], "开场唤醒待核": ["開始時の覚醒未検証", "Wake-up unverified"], "尝试唤醒": ["覚醒を試す", "Try waking"], "普通受击硬直": ["部位ひるみ", "Part flinch"], "普通硬直 · 耐久归零": ["耐久値をゼロにする", "Deplete part durability"], "部位别名，留空清除": ["部位名、空欄で削除", "Part alias, blank to clear"], "部位别名": ["部位名", "Part aliases"], "部位": ["部位", "Part"], "无可用部位": ["有効な部位なし", "No active parts"], "耐久": ["耐久値", "Durability"], "次": ["回", "times"], "电量": ["帯電値", "Charge"], "未超带电": ["通常帯電", "Not supercharged"], "超带电": ["超帯電", "Supercharged"], "愤怒": ["怒り", "Enraged"], "非怒": ["通常", "Calm"], "等待战斗推进": ["更新待ち", "Waiting for next update"], "未检测到归零": ["耐久値が残っています", "No depletion detected"], "本帧选中部位": ["選択部位", "Selected part"], "归零": ["耐久値ゼロ", "Depleted"], "无新反应": ["新しい反応なし", "No new reaction"], "反应": ["反応", "Reaction"], "体力": ["体力", "HP"], "模拟最后一击，会扣少量体力。归零时可能不出硬直。": ["最後の一撃を再現し体力が少し減ります。ひるまない場合もあります。", "Simulates the last hit. Costs a little HP and may not cause a flinch."], "思考与出招": ["思考と行動", "AI decisions"], "最近动作": ["直近の行動", "Recent actions"], "当前动作": ["現在の行動", "Current action"], "当前阶段": ["現在の段階", "Current phase"], "状态": ["状態", "State"], "动画": ["モーション", "Motion"], "动作": ["行動", "Action"], "脚本指针": ["スクリプト位置", "Script pointer"], "脚本入口匹配": ["入口一致", "Entry matched"], "脚本入口": ["スクリプト入口", "Script entry"], "脚本请求": ["行動要求", "Request"], "脚本组": ["グループ", "Script group"], "未关联": ["未対応", "Unlinked"], "暂无别名": ["別名なし", "Unnamed"], "瞬时阶段": ["瞬間動作", "Instant phase"], "当前具备普通硬直击坠条件": ["現在ひるみで撃墜可能", "A flinch can ground it now"], "最近动作中的": ["直近の行動の", "In recent actions,"], "表示曾出现窗口": ["は撃墜可能な時間あり", "marks a knockdown window"], "特殊反应可能优先": ["特殊反応優先の場合あり", "Special reactions may take priority"], "坠": ["墜", "KD"], "狞": ["獰", "H"], "预判盘": ["予測", "Forecast"], "引招范围": ["誘導範囲", "Bait map"], "地面预判": ["地上予測", "Ground forecast"], "当前站位": ["現在地", "Current position"], "查询地面点": ["地点を調べる", "Probe ground"], "退出查点": ["調査終了", "Exit probe"], "点地面查权重": ["地面をタップして確率を確認", "Tap ground for weights"], "猎人不移动": ["ハンター固定", "Hunter stays put"], "正在按选招帧查询": ["選択時点で計算中", "Querying decision frame"], "黄点": ["黄色の点", "Yellow pin"], "选招帧单点权重": ["選択時点の確率", "Decision weights"], "等待预演到达选招帧": ["選択時点まで待機", "Waiting for decision frame"], "预计": ["予測", "Expected"], "个区域": ["領域", "regions"], "上次实出": ["直前の行動", "Last action"], "在预判池内": ["予測内", "In pool"], "与预判不符": ["予測外", "Outside pool"], "单点权重": ["地点の確率", "Point weights"], "本帧无新指令": ["新規命令なし", "No new command"], "站位超出预判半径": ["範囲外", "Outside radius"], "分支待解": ["分岐未解析", "Branch unresolved"], "权重待核": ["確率未検証", "Weight unverified"], "等待战斗开始": ["開始待ち", "Waiting to start"], "等待战斗更新": ["更新待ち", "Waiting for update"], "向前预演": ["先読み中", "Predicting"], "点地板标签看完整池": ["ラベルで全候補表示", "Tap a label for all moves"], "按预演开始时的站位预演到下次请求": ["予測開始位置で次の要求まで実行", "Forecast uses the initial position"], "仅在选招帧换位": ["行動選択時のみ移動", "Position changes only at decision time"], "数字为脚本权重": ["数値はスクリプトの重み", "Numbers are script weights"], "空白区可点选查询": ["空白はタップで確認", "Tap blank areas to probe"], "受伤或提前转身可能改变结果": ["被弾や早めの旋回で結果が変化", "Damage or early turns may change results"], "边线附近以原程序为准": ["境界は実行結果を優先", "Trust execution near edges"], "点此返回当前站位": ["現在地に戻る", "Back to current position"], "正在计算当前站位": ["現在地を計算中", "Checking current position"], "此分支权重尚未解析": ["分岐の重み未解析", "Unknown branch weights"], "本次预演未赶上选招": ["予測が間に合いませんでした", "Forecast missed decision"], "启动独立预演": ["予測開始", "Starting forecast"], "等待下一次脚本请求": ["次の要求待ち", "Awaiting next request"], "收起面板": ["パネルを閉じる", "Hide panel"], "展开面板": ["パネルを開く", "Show panel"], "相同动作链只列一次": ["同じ行動列は一度だけ表示", "Identical chains appear once"], "后续不同可分别命名": ["派生別に命名可能", "Different follow-ups can be named separately"], "别名同步到本浏览器的战斗面板和预判盘": ["別名は同じブラウザの戦闘画面と予測に反映", "Aliases sync to battle and forecast in this browser"], "搜索编号或别名": ["番号・別名を検索", "Search ID or alias"], "例如": ["例", "e.g."], "或别名": ["または別名", "or alias"], "再合并相同": ["さらに統合・同一", "Merge identical"], "显示未完成入口": ["未完了の入口も表示", "Show unfinished entries"], "上一个": ["前へ", "Previous"], "下一个": ["次へ", "Next"], "重新生成": ["再生成", "Regenerate"], "只看未命名": ["未命名のみ", "Unnamed only"], "给请求动作编号起别名": ["行動番号に別名を設定", "Name requested action"], "给当前动作起别名": ["行動に別名を設定", "Name current action"], "原程序动作编号": ["行動番号", "Action ID"], "动作别名": ["行動の別名", "Action alias"], "输入你自己的名称": ["名前を入力", "Enter a name"], "保存别名": ["別名を保存", "Save alias"], "导入别名": ["別名を読込", "Import aliases"], "导出别名": ["別名を書出", "Export aliases"], "已保存": ["保存済み", "Saved"], "已命名": ["命名済み", "Named"], "未能保存": ["保存失敗", "Save failed"], "导入失败": ["読込失敗", "Import failed"], "文件过大": ["ファイルが大きすぎます", "File too large"], "格式不正确": ["形式エラー", "Invalid format"], "这是其他怪物的别名文件": ["別のモンスターのファイルです", "Aliases belong to another monster"], "别名已在其他页面改变": ["別ページで別名が変更されました", "Aliases changed in another tab"], "请核对后保存": ["確認して保存してください", "Review before saving"], "别名保存在当前浏览器": ["このブラウザに保存", "Saved in this browser"], "别名保存失败": ["別名の保存失敗", "Alias save failed"], "查看编号和入口": ["番号と入口を見る", "Show IDs and entries"], "待播放项按首段收拢": ["未再生は初段で集約", "Unplayed entries grouped by first step"], "待播放": ["未再生", "Unplayed"], "播放完整后可命名": ["再生後に命名可能", "Play fully to name"], "一起命名": ["まとめて命名", "Name together"], "展开可切换入口": ["開いて入口を切替", "Expand to switch entry"], "完整播放后按动作链自动归类": ["再生後に行動列で自動分類", "Grouped by chain after playback"], "该入口暂未跑通": ["再生未完了", "Entry incomplete"], "这一入口暂未跑通": ["再生未完了", "Entry incomplete"], "未跑通": ["未完了", "Incomplete"], "样本达到时长上限": ["時間上限に到達", "Sample timed out"], "达到长度上限": ["長さの上限", "Length limit"], "达到上限": ["上限に到達", "Limit reached"], "阶段与行为边界待确认": ["行動の区切りは未確認", "Phase boundaries unverified"], "已对照的阶段链": ["照合済みの行動列", "Verified sequence"], "动作链取自固定站位的回放": ["固定位置での再生結果", "Chain recorded at a fixed position"], "实战可能有其他派生": ["戦闘では別の派生あり", "Other follow-ups possible"], "相同入口在不同战斗状态下也可能接不同动作": ["戦闘状態により同じ入口から別行動に派生します", "The same entry may branch differently in battle"], "画面只展示本次运行的分支": ["今回の分岐のみ表示", "Showing this run only"], "离开脚本时停止": ["スクリプト終了時に停止", "Stops on script exit"], "没有匹配项": ["該当なし", "No matches"], "没有匹配的编号": ["該当番号なし", "No matching IDs"], "正在建立独立回放": ["再生を準備中", "Preparing replay"], "正在生成": ["生成中", "Generating"], "帧循环": ["フレームループ", "frame loop"], "帧": ["フレーム", "frames"], "片段已生成": ["生成済み", "Clip ready"], "片段": ["クリップ", "Clip"], "本次播放": ["今回の再生", "Playback"], "回放不可用": ["再生不可", "Replay unavailable"], "本次派生与记录不符": ["記録と異なる派生", "Different branch from recording"], "可切换入口或重新生成": ["入口変更または再生成可能", "Switch entry or regenerate"], "动作生成停止": ["生成停止", "Generation stopped"], "拖动旋转": ["ドラッグで回転", "Drag to orbit"], "双指或滚轮缩放": ["ピンチ・ホイールで拡大縮小", "Pinch or scroll to zoom"], "选招现场": ["選択時点", "Decision frame"], "采样高度": ["測定高度", "Sample height"], "同帧采样": ["同フレーム測定", "Frame samples"], "半径": ["半径", "Radius"], "半高": ["中段", "Mid"], "地面": ["地面", "Ground"], "顶部": ["上段", "Top"], "三层": ["三段", "3 levels"], "选择记录": ["記録選択", "Select record"], "跟随最新": ["最新を追跡", "Follow latest"], "已锁定": ["固定中", "Locked"], "选点统计": ["地点統計", "Point statistics"], "取消选点": ["選択解除", "Clear point"], "统计中": ["集計中", "Counting"], "计算中": ["計算中", "Computing"], "正在计算此站位": ["地点計算中", "Checking this position"], "加测至": ["追加測定", "Extend to"], "次样本": ["サンプル", "samples"], "当帧无请求": ["要求なし", "No request"], "彩色点为当帧同一随机状态的请求": ["色付きは同じ乱数での要求", "Colors show requests with the same RNG state"], "灰色表示当帧无请求": ["灰色は要求なし", "Grey means no request"], "白环为原站位": ["白い輪は元の位置", "White ring marks original position"], "箭头为当时朝向": ["矢印は向き", "Arrow shows facing"], "百分比为选中点变换随机状态的频率": ["割合は乱数変更時の出現率", "Percentages show frequencies across RNG states"], "也可能漏掉低概率分支": ["低確率の分岐を見逃す可能性あり", "Rare branches may be missed"], "空白未测": ["空白は未測定", "Blank areas untested"], "点击采样点或空白处": ["地点か空白をタップ", "Tap a sample or blank area"], "三层模式下空白处取地面": ["三段表示の空白は地面を使用", "Blank areas use ground level in 3-layer mode"], "请点选采样点或平地内的位置": ["測定点か地面をタップ", "Tap a sample or a ground position"], "实际": ["実際", "Actual"], "未覆盖": ["範囲外", "Uncovered"], "时点变化": ["時点変更", "Timing changed"], "从": ["開始", "From"], "移动": ["移動", "Movement"], "站立": ["立ち", "Standing"], "摔倒": ["転倒", "Down"], "普通": ["通常", "Normal"], "怒": ["怒り", "Rage"], "秒": ["秒", "s"], "无效": ["無効", "Invalid"], "展开": ["開く", "Expand"], "收起": ["閉じる", "Collapse"], "列表": ["リスト", "List"], "给 ": ["対象 ", "Name "], " 起别名": [" に別名を設定", " "], "不同名字自动分开": ["別名が異なる場合は分離", "Separate different names"], "已暂停命名": ["命名を一時停止", "Naming paused"], "样本不完整": ["サンプル不完全", "Incomplete sample"], "暂不命名": ["命名不可", "Naming unavailable"], "状态会随原程序更新": ["原作処理で更新", "Updated by the engine"], "蓝色球体是猎人坐标": ["青い球はハンター位置", "Blue sphere marks hunter"], "同表重抽按有效权重折算": ["再抽選は有効な重みで計算", "Rerolls use effective weights"], "方向未定": ["向き未定", "Facing unknown"], "与预演原点重合": ["予測原点と一致", "At forecast origin"], "原骨骼": ["元の骨格", "Original rig"], "帧内未见请求": ["フレーム以内に要求なし", "frames without a request"], "条件过多": ["条件数超過", "Too many conditions"], "本次条件过多": ["条件数超過", "Too many conditions"], "预演现场复核失败": ["予測の照合失敗", "Forecast validation failed"], "核对脚本路径": ["経路照合中", "Checking script path"], "坐标": ["座標", "Position"], "在已感知猎人时额外调用原程序警戒入口": ["感知済みの場合に警戒処理を呼ぶ", "Calls alert logic after detection"], "触发时机为实验输入": ["発動時点は実験入力", "Timing is experimental"], "伤害": ["ダメージ", "Damage"], "原模型骨骼或尺寸不匹配": ["骨格かサイズが不一致", "Rig or size mismatch"], "别名存储格式异常": ["別名データ形式エラー", "Invalid alias storage"], "动作图鉴初始化失败": ["行動図鑑初期化失敗", "Atlas initialization failed"], "原程序没有生成可显示的动作": ["表示できる行動なし", "No displayable action"], "后台动作环境出错": ["再生処理エラー", "Replay worker failed"], "模型初始化失败": ["モデル初期化失敗", "Model initialization failed"], "资源加载失败": ["素材読込失敗", "Asset load failed"], "动画加载失败": ["モーション読込失敗", "Motion load failed"], "快照长度不符": ["スナップショット長不一致", "Snapshot length mismatch"]},key='mhgu.ui.lang',bar=document.getElementById('languages'),langs=['zh','ja','en'];
+ let lang='zh',skip=new Set(),rx;
+ try{lang=localStorage.getItem(key)||lang}catch{}
+ const sources=new WeakMap(),attrs=new WeakMap();
+ function protect(){
+  skip=new Set();
+  try{
+   for(const k of ["mhgu.em086_00.partNames.v1", "thl2_action_aliases_v1"]){
+    const obj=JSON.parse(localStorage.getItem(k)||'{}');
+    for(const v of Object.values(obj.aliases||obj))if(typeof v==='string'&&v.trim())skip.add(v);
+   }
+  }catch{}
+  const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  rx=new RegExp([...skip,...Object.keys(dict)].sort((a,b)=>b.length-a.length).map(escape).join('|'),'g')
+ }
+ const tr=(s,l=lang)=>l==='zh'?s:s.replace(rx,k=>skip.has(k)?k:dict[k][l==='en'?1:0]);
+ window.mhguTranslate=tr;
+ function render(n){
+  if(n.nodeType===3){
+   if(!n.parentElement||/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName))return;
+   const old=sources.get(n),val=n.data;
+   if(old?.out===val&&old.lang===lang)return;
+   const raw=old?.out===val?old.raw:val;
+   if(!/[一-鿿]/.test(raw))return;
+   const out=tr(raw);sources.set(n,{raw,out,lang});
+   if(out!==val)n.data=out;
+   return
+  }
+  if(n.nodeType!==1||n===bar||/^(SCRIPT|STYLE|CANVAS|TEXTAREA)$/.test(n.tagName))return;
+  const data=attrs.get(n)||{};
+  for(const k of ['placeholder','title','aria-label']){
+   const v=n.getAttribute(k);if(!v)continue;
+   const raw=data[k]?.out===v?data[k].raw:v,out=tr(raw);
+   data[k]={raw,out};attrs.set(n,data);if(out!==v)n.setAttribute(k,out)
+  }
+  for(const child of n.childNodes)render(child)
+ }
+ function apply(l){
+  lang=langs.includes(l)?l:'zh';document.documentElement.lang=lang==='zh'?'zh-CN':lang;
+  for(const b of bar.children)b.setAttribute('aria-pressed',String(b.lang===lang));
+  render(document.documentElement)
+ }
+ protect();apply(lang);
+ bar.onclick=e=>{if(e.target.tagName!=='BUTTON')return;apply(e.target.lang);try{localStorage.setItem(key,lang)}catch{}};
+ addEventListener('storage',e=>{if(e.key===key)apply(e.newValue);else protect()});
+ document.addEventListener('click',e=>{if(['partSave','save'].includes(e.target.id))protect()});
+ new MutationObserver(ms=>{
+  if(lang==='zh')return;
+  for(const m of ms){
+   if(m.type==='childList'){for(const n of m.addedNodes)if(n.isConnected)render(n)}
+   else if(m.target.isConnected)render(m.target)
+  }
+ }).observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']})
+})();
+</script><a style="color:#9cddd4" href="../../">全部 G 位</a><h1>天彗龙 · 原程序实验</h1><small>任务 1011029 · 样本体力 ×4.25 · 攻击 ×14</small><a href="./action/" style="color:#9cddd4">打开原程序动作图鉴</a><div id="status" class="status">正在加载模型</div><p>用虚拟摇杆或 WASD / 方向键移动猎人；点击地面设置位置，拖动画面旋转视角。</p><p>怪物由本设备的原程序代码驱动。平地研究场景：猎人固定地面高度，怪物在无地图的原程序环境中运行；不包含猎人受击。每个页面独立运行。</p><div id="stats" class="stats"></div><div id="error"></div><label>开局种子 <select id="seed" autocomplete="off"><option value="random">每局随机</option><option value="seed0">固定 · 0（旧版）</option></select></label><br><button id="toggle">开始</button> <button id="reset">重新开始</button> <button id="recenter">视角跟随怪物</button> <button type="button" id="hunter-posture" aria-pressed="false" title="切换怪物读取的猎人动作类别，保持到下次点击">猎人站立</button><br><button id="damage">造成 1% 伤害</button> <button id="near">猎人移至怪物附近</button><details id="partBox"><summary>普通受击硬直</summary><div id="partLive"></div><button type="button" id="partChoice" aria-expanded="false" aria-controls="partList" disabled>部位</button><div id="partList" hidden></div><button id="partHit" disabled>普通硬直 · 耐久归零</button><div id="partResult" role="status"></div><small>模拟最后一击，会扣少量体力。归零时可能不出硬直。</small></details><script>(()=>{
+ const el=id=>document.getElementById(id),button=el('partHit'),choice=el('partChoice'),list=el('partList'),result=el('partResult'),name=el('partName'),save=el('partSave'),key='mhgu.em086_00.partNames.v1';
+ let aliases={},items=[],selected=null,pending=null;
+ function read(){try{aliases=JSON.parse(localStorage.getItem(key))||{}}catch{aliases={}}}
+ function edit(){if(name){name.value=aliases[selected]||'';save.textContent='保存别名'}}
+ function setText(node,text){if(node.dataset.raw!==text){node.dataset.raw=text;node.textContent=text}}
+ function refresh(){
+  if(!items.length){setText(choice,'无可用部位');return}
+  for(const {id,hp,count} of items){
+   const label='部位 '+id+(aliases[id]?' · '+aliases[id]:'')+' ｜ 耐久 '+hp+' · '+count+' 次';
+   let row=el('partSlot'+id);
+   if(!row){
+    row=document.createElement('button');row.type='button';row.id='partSlot'+id;
+    row.onclick=()=>{selected=id;show(false);refresh();edit();choice.focus()};
+    list.append(row)
+   }
+   setText(row,label);row.setAttribute('aria-pressed',String(selected===id));
+   if(id===selected)setText(choice,label);
+  }
+ }
+ function show(on){
+  list.hidden=!on;choice.setAttribute('aria-expanded',String(on));
+  if(on)list.scrollIntoView({block:'nearest'})
+ }
+ choice.onclick=()=>show(list.hidden);
+ document.addEventListener('pointerdown',e=>{if(!list.hidden&&!el('partBox').contains(e.target))show(false)});
+ el('partBox').addEventListener('keydown',e=>{if(e.key==='Escape'){show(false);choice.focus()}});
+ if(name){
+  name.oninput=()=>save.textContent='保存别名';
+  name.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)save.click()};
+  save.onclick=()=>{
+   read();const text=name.value.trim();
+   if(text)aliases[selected]=text;else delete aliases[selected];
+   try{localStorage.setItem(key,JSON.stringify(aliases));save.textContent='已保存'}catch{save.textContent='未能保存'}
+   refresh()
+  }
+ }
+ window.addEventListener('storage',e=>{if(e.key===key||!e.key){read();refresh();edit()}});
+ window.jlgParts={
+  init(x){
+   items=x.parts.filter(p=>p.hp>0);selected=items[0]?.id??null;read();refresh();edit();
+   choice.disabled=!items.length;
+   if(name)name.disabled=save.disabled=!items.length;
+   if(button){
+    this.update(x);button.onclick=()=>{
+     if(pending!==null||selected===null)return;
+     pending=selected;show(false);button.disabled=true;
+     result.textContent='部位 '+pending+' · 等待战斗推进';
+    };
+   }
+  },
+  take(){return pending===null?null:{part:pending}},
+  update(x,before,f){
+   const info=(x.charge===undefined?'':(x.charged?'超带电':'未超带电')+' · 电量 '+x.charge+' · ')+(x.enraged?'愤怒':'非怒');
+   setText(el('partLive'),info);
+   items=items.map(p=>x.parts[p.id]);refresh();
+   if(before){
+    const i=pending,a=before.parts[i],b=x.parts[i],crossed=x.mask&(1<<i);
+    const reaction=!crossed?'未检测到归零':x.selected!==i?'归零 · 本帧选中部位 '+x.selected:
+     !x.reaction?'归零 · 无新反应':'反应 '+x.reaction+' · 动作 '+f.action.slice(0,2).join(':')+' / LMT '+f.motion_index;
+    result.textContent='部位 '+i+' · '+a.hp+(crossed?' → 0':'')+' → '+b.hp+' · 体力 −'+(before.hp-x.hp)+'\n'+reaction+(x.charge===undefined?'':'\n电量 '+before.charge+' → '+x.charge);
+    pending=null;
+   }
+   button.disabled=pending!==null||!items.length||x.hp<=0||!(x.parts[selected]?.hp>0);
+  }
+ };
+})();
+</script></div><button id="jmr-monitor-button" aria-controls="jmr-monitor" aria-expanded="false">思考与出招</button><aside id="jmr-monitor" hidden><h2>思考与出招</h2><div id="jmr-current">等待战斗更新</div><div id="jmr-detail"></div><div id="jmr-history"></div><small>坠 · 当前具备普通硬直击坠条件。最近动作中的「坠」表示曾出现窗口。特殊反应可能优先。</small></aside><button id="forecast" aria-pressed="false">预判盘</button>
+<aside id="forecast-box" hidden>
+<strong id="forecast-title" style="cursor:pointer">地面预判 · 当前站位</strong>
+<button type="button" id="probe-floor" aria-pressed="false">查询地面点</button><div id="forecast-status"></div><div id="forecast-list"></div><div id="forecast-note"></div>
+<small>点地板标签看完整池。按预演开始时的站位预演到下次请求，仅在选招帧换位。数字为脚本权重。同表重抽按有效权重折算。移动、受伤或提前转身可能改变结果。边线附近以原程序为准。</small>
+</aside>
+<div id="joystick" aria-label="猎人移动摇杆"><div id="stick"></div></div><div id="hint">蓝色球体是猎人坐标 · 状态会随原程序更新</div>
+<script>const RESOURCE_MAP={"chain":["88dbb506327dac707e4cbc8295394d05.bin","dff7fadb55909180131031f0247c4bb4.bin"],"refs":{"core":"13e46a762aa3e89ca307a74295b8e68f.bin","three":"89694e6f70151c5d3109d1a567dce7c3.bin","controls":"2377b8a459709189adda3a15b446e346.bin","monster":"9a3e15db52882f1053b7b1d109c690a0.bin","mesh":"e57cd33d1e98f083336876230287cfb3.bin","engine":"dbf3d0d107492934e4501a2559bc934f.bin","aiwasm":"a68389f27a548896cb90e46b10ce7558.bin","metadata":"b07128b65981ae6bc85567522f0e6c74.bin","texture":"dbd8a07c31c5b383b9535ee2efb27893.bin","seed_variants":"15a60fe9599316b767a8b8be4d0141d2.bin","pages":"1ff06d3939438ab21f494942c28235db.bin","more":"bbea9ac843b7fe3c7c498da988f539c1.bin"},"missing":["side_1009000.json","side_1009000.wasm"]};</script><script>
+(()=>{const catalogue=[{"id": "emc1:0:16c0", "script": 0, "offset": 5824, "start": 5824, "end": 5828, "kind": 2, "sub": 1, "request": "2:1", "stages": ["2:1"], "confirmed": false}, {"id": "emc1:1:16d0", "script": 1, "offset": 5840, "start": 5840, "end": 5844, "kind": 2, "sub": 4, "request": "2:4", "stages": ["2:4"], "confirmed": false}, {"id": "emc1:2:16e3", "script": 2, "offset": 5859, "start": 5856, "end": 5870, "kind": 2, "sub": 8, "request": "2:8", "stages": ["2:8"], "confirmed": false}, {"id": "emc1:2:16e8", "script": 2, "offset": 5864, "start": 5856, "end": 5870, "kind": 2, "sub": 7, "request": "2:7", "stages": ["2:7"], "confirmed": false}, {"id": "emc1:3:16f3", "script": 3, "offset": 5875, "start": 5872, "end": 5886, "kind": 2, "sub": 7, "request": "2:7", "stages": ["2:7"], "confirmed": false}, {"id": "emc1:3:16f8", "script": 3, "offset": 5880, "start": 5872, "end": 5886, "kind": 2, "sub": 8, "request": "2:8", "stages": ["2:8"], "confirmed": false}, {"id": "emc1:4:170d", "script": 4, "offset": 5901, "start": 5888, "end": 5912, "kind": 7, "sub": 45, "request": "7:45", "stages": ["7:45"], "confirmed": false}, {"id": "emc1:4:1712", "script": 4, "offset": 5906, "start": 5888, "end": 5912, "kind": 7, "sub": 44, "request": "7:44", "stages": ["7:44"], "confirmed": false}, {"id": "emc1:5:172d", "script": 5, "offset": 5933, "start": 5920, "end": 5944, "kind": 7, "sub": 42, "request": "7:42", "stages": ["7:42"], "confirmed": false}, {"id": "emc1:5:1732", "script": 5, "offset": 5938, "start": 5920, "end": 5944, "kind": 7, "sub": 43, "request": "7:43", "stages": ["7:43"], "confirmed": false}, {"id": "emc1:6:174e", "script": 6, "offset": 5966, "start": 5952, "end": 5974, "kind": 7, "sub": 16, "request": "7:16", "stages": ["7:16"], "confirmed": false}, {"id": "emc1:7:176d", "script": 7, "offset": 5997, "start": 5984, "end": 6008, "kind": 7, "sub": 2, "request": "7:2", "stages": ["7:2"], "confirmed": false}, {"id": "emc1:7:1772", "script": 7, "offset": 6002, "start": 5984, "end": 6008, "kind": 7, "sub": 3, "request": "7:3", "stages": ["7:3"], "confirmed": false}, {"id": "emc1:8:178d", "script": 8, "offset": 6029, "start": 6016, "end": 6040, "kind": 7, "sub": 22, "request": "7:22", "stages": ["7:22"], "confirmed": false}, {"id": "emc1:8:1792", "script": 8, "offset": 6034, "start": 6016, "end": 6040, "kind": 7, "sub": 23, "request": "7:23", "stages": ["7:23"], "confirmed": false}, {"id": "emc1:9:17ad", "script": 9, "offset": 6061, "start": 6048, "end": 6072, "kind": 7, "sub": 5, "request": "7:5", "stages": ["7:5"], "confirmed": false}, {"id": "emc1:9:17b2", "script": 9, "offset": 6066, "start": 6048, "end": 6072, "kind": 7, "sub": 4, "request": "7:4", "stages": ["7:4"], "confirmed": false}, {"id": "emc1:10:17cd", "script": 10, "offset": 6093, "start": 6080, "end": 6107, "kind": 7, "sub": 6, "request": "7:6", "stages": ["7:6"], "confirmed": false}, {"id": "emc1:10:17d2", "script": 10, "offset": 6098, "start": 6080, "end": 6107, "kind": 7, "sub": 7, "request": "7:7", "stages": ["7:7"], "confirmed": false}, {"id": "emc1:10:17d7", "script": 10, "offset": 6103, "start": 6080, "end": 6107, "kind": 1, "sub": 0, "request": "1:0", "stages": ["1:0"], "confirmed": false}, {"id": "emc1:11:17ed", "script": 11, "offset": 6125, "start": 6112, "end": 6139, "kind": 7, "sub": 26, "request": "7:26", "stages": ["7:26"], "confirmed": false}, {"id": "emc1:11:17f2", "script": 11, "offset": 6130, "start": 6112, "end": 6139, "kind": 7, "sub": 27, "request": "7:27", "stages": ["7:27"], "confirmed": false}, {"id": "emc1:11:17f7", "script": 11, "offset": 6135, "start": 6112, "end": 6139, "kind": 1, "sub": 1, "request": "1:1", "stages": ["1:1"], "confirmed": false}, {"id": "emc1:12:1813", "script": 12, "offset": 6163, "start": 6144, "end": 6178, "kind": 7, "sub": 0, "request": "7:0", "stages": ["7:0"], "confirmed": false}, {"id": "emc1:12:1818", "script": 12, "offset": 6168, "start": 6144, "end": 6178, "kind": 7, "sub": 1, "request": "7:1", "stages": ["7:1"], "confirmed": false}, {"id": "emc1:13:1843", "script": 13, "offset": 6211, "start": 6192, "end": 6226, "kind": 7, "sub": 20, "request": "7:20", "stages": ["7:20"], "confirmed": false}, {"id": "emc1:13:1848", "script": 13, "offset": 6216, "start": 6192, "end": 6226, "kind": 7, "sub": 21, "request": "7:21", "stages": ["7:21"], "confirmed": false}, {"id": "emc1:14:1873", "script": 14, "offset": 6259, "start": 6240, "end": 6280, "kind": 7, "sub": 11, "request": "7:11", "stages": ["7:11"], "confirmed": false}, {"id": "emc1:14:1876", "script": 14, "offset": 6262, "start": 6240, "end": 6280, "kind": 7, "sub": 13, "request": "7:13", "stages": ["7:13"], "confirmed": false}, {"id": "emc1:14:187b", "script": 14, "offset": 6267, "start": 6240, "end": 6280, "kind": 7, "sub": 12, "request": "7:12", "stages": ["7:12"], "confirmed": false}, {"id": "emc1:14:187e", "script": 14, "offset": 6270, "start": 6240, "end": 6280, "kind": 7, "sub": 14, "request": "7:14", "stages": ["7:14"], "confirmed": false}, {"id": "emc1:15:18a3", "script": 15, "offset": 6307, "start": 6288, "end": 6328, "kind": 7, "sub": 11, "request": "7:11", "stages": ["7:11"], "confirmed": false}, {"id": "emc1:15:18a6", "script": 15, "offset": 6310, "start": 6288, "end": 6328, "kind": 7, "sub": 33, "request": "7:33", "stages": ["7:33"], "confirmed": false}, {"id": "emc1:15:18ab", "script": 15, "offset": 6315, "start": 6288, "end": 6328, "kind": 7, "sub": 12, "request": "7:12", "stages": ["7:12"], "confirmed": false}, {"id": "emc1:15:18ae", "script": 15, "offset": 6318, "start": 6288, "end": 6328, "kind": 7, "sub": 34, "request": "7:34", "stages": ["7:34"], "confirmed": false}, {"id": "emc1:16:18ca", "script": 16, "offset": 6346, "start": 6336, "end": 6358, "kind": 7, "sub": 9, "request": "7:9", "stages": ["7:9"], "confirmed": false}, {"id": "emc1:17:18ea", "script": 17, "offset": 6378, "start": 6368, "end": 6390, "kind": 7, "sub": 29, "request": "7:29", "stages": ["7:29"], "confirmed": false}, {"id": "emc1:18:190a", "script": 18, "offset": 6410, "start": 6400, "end": 6417, "kind": 7, "sub": 10, "request": "7:10", "stages": ["7:10"], "confirmed": false}, {"id": "emc1:18:190d", "script": 18, "offset": 6413, "start": 6400, "end": 6417, "kind": 1, "sub": 1, "request": "1:1", "stages": ["1:1"], "confirmed": false}, {"id": "emc1:19:192a", "script": 19, "offset": 6442, "start": 6432, "end": 6449, "kind": 7, "sub": 30, "request": "7:30", "stages": ["7:30"], "confirmed": false}, {"id": "emc1:19:192d", "script": 19, "offset": 6445, "start": 6432, "end": 6449, "kind": 1, "sub": 0, "request": "1:0", "stages": ["1:0"], "confirmed": false}, {"id": "emc1:20:194a", "script": 20, "offset": 6474, "start": 6464, "end": 6478, "kind": 2, "sub": 5, "request": "2:5", "stages": ["2:5"], "confirmed": false}, {"id": "emc1:21:195a", "script": 21, "offset": 6490, "start": 6480, "end": 6494, "kind": 2, "sub": 6, "request": "2:6", "stages": ["2:6"], "confirmed": false}, {"id": "emc1:22:196a", "script": 22, "offset": 6506, "start": 6496, "end": 6510, "kind": 7, "sub": 8, "request": "7:8", "stages": ["7:8"], "confirmed": false}, {"id": "emc1:23:197a", "script": 23, "offset": 6522, "start": 6512, "end": 6526, "kind": 7, "sub": 28, "request": "7:28", "stages": ["7:28"], "confirmed": false}, {"id": "emc1:24:198d", "script": 24, "offset": 6541, "start": 6528, "end": 6552, "kind": 7, "sub": 18, "request": "7:18", "stages": ["7:18"], "confirmed": false}, {"id": "emc1:24:1992", "script": 24, "offset": 6546, "start": 6528, "end": 6552, "kind": 7, "sub": 17, "request": "7:17", "stages": ["7:17"], "confirmed": false}, {"id": "emc1:25:19aa", "script": 25, "offset": 6570, "start": 6560, "end": 6574, "kind": 7, "sub": 48, "request": "7:48", "stages": ["7:48"], "confirmed": false}, {"id": "emc1:26:19ba", "script": 26, "offset": 6586, "start": 6576, "end": 6590, "kind": 7, "sub": 49, "request": "7:49", "stages": ["7:49"], "confirmed": false}, {"id": "emc1:27:19ca", "script": 27, "offset": 6602, "start": 6592, "end": 6606, "kind": 7, "sub": 54, "request": "7:54", "stages": ["7:54"], "confirmed": false}, {"id": "emc1:28:19da", "script": 28, "offset": 6618, "start": 6608, "end": 6622, "kind": 7, "sub": 55, "request": "7:55", "stages": ["7:55"], "confirmed": false}, {"id": "emc1:29:19f9", "script": 29, "offset": 6649, "start": 6624, "end": 6708, "kind": 2, "sub": 100, "request": "2:100", "stages": ["2:100"], "confirmed": false}, {"id": "emc1:29:1a07", "script": 29, "offset": 6663, "start": 6624, "end": 6708, "kind": 7, "sub": 52, "request": "7:52", "stages": ["7:52"], "confirmed": false}, {"id": "emc1:29:1a0c", "script": 29, "offset": 6668, "start": 6624, "end": 6708, "kind": 7, "sub": 53, "request": "7:53", "stages": ["7:53"], "confirmed": false}, {"id": "emc1:29:1a16", "script": 29, "offset": 6678, "start": 6624, "end": 6708, "kind": 1, "sub": 0, "request": "1:0", "stages": ["1:0"], "confirmed": false}, {"id": "emc1:29:1a19", "script": 29, "offset": 6681, "start": 6624, "end": 6708, "kind": 1, "sub": 6, "request": "1:6", "stages": ["1:6"], "confirmed": false}, {"id": "emc1:29:1a1e", "script": 29, "offset": 6686, "start": 6624, "end": 6708, "kind": 1, "sub": 0, "request": "1:0", "stages": ["1:0"], "confirmed": false}, {"id": "emc1:29:1a21", "script": 29, "offset": 6689, "start": 6624, "end": 6708, "kind": 1, "sub": 0, "request": "1:0", "stages": ["1:0"], "confirmed": false}, {"id": "emc1:29:1a24", "script": 29, "offset": 6692, "start": 6624, "end": 6708, "kind": 1, "sub": 6, "request": "1:6", "stages": ["1:6"], "confirmed": false}, {"id": "emc1:30:1a4d", "script": 30, "offset": 6733, "start": 6720, "end": 6744, "kind": 7, "sub": 44, "request": "7:44", "stages": ["7:44"], "confirmed": false}, {"id": "emc1:30:1a52", "script": 30, "offset": 6738, "start": 6720, "end": 6744, "kind": 7, "sub": 45, "request": "7:45", "stages": ["7:45"], "confirmed": false}, {"id": "emc1:31:1a6a", "script": 31, "offset": 6762, "start": 6752, "end": 6766, "kind": 2, "sub": 12, "request": "2:12", "stages": ["2:12"], "confirmed": false}, {"id": "emc1:32:1a73", "script": 32, "offset": 6771, "start": 6768, "end": 6782, "kind": 2, "sub": 11, "request": "2:11", "stages": ["2:11"], "confirmed": false}, {"id": "emc1:32:1a78", "script": 32, "offset": 6776, "start": 6768, "end": 6782, "kind": 2, "sub": 10, "request": "2:10", "stages": ["2:10"], "confirmed": false}, {"id": "emc1:33:1a83", "script": 33, "offset": 6787, "start": 6784, "end": 6798, "kind": 2, "sub": 10, "request": "2:10", "stages": ["2:10"], "confirmed": false}, {"id": "emc1:33:1a88", "script": 33, "offset": 6792, "start": 6784, "end": 6798, "kind": 2, "sub": 11, "request": "2:11", "stages": ["2:11"], "confirmed": false}, {"id": "emc1:40:1b16", "script": 40, "offset": 6934, "start": 6928, "end": 6958, "kind": 1, "sub": 3, "request": "1:3", "stages": ["1:3"], "confirmed": false}, {"id": "emc1:40:1b22", "script": 40, "offset": 6946, "start": 6928, "end": 6958, "kind": 1, "sub": 250, "request": "1:250", "stages": ["1:250"], "confirmed": false}, {"id": "emc1:40:1b28", "script": 40, "offset": 6952, "start": 6928, "end": 6958, "kind": 1, "sub": 0, "request": "1:0", "stages": ["1:0"], "confirmed": false}, {"id": "emc1:41:1b36", "script": 41, "offset": 6966, "start": 6960, "end": 7001, "kind": 1, "sub": 3, "request": "1:3", "stages": ["1:3"], "confirmed": false}, {"id": "emc1:41:1b3d", "script": 41, "offset": 6973, "start": 6960, "end": 7001, "kind": 2, "sub": 1, "request": "2:1", "stages": ["2:1"], "confirmed": false}, {"id": "emc1:41:1b42", "script": 41, "offset": 6978, "start": 6960, "end": 7001, "kind": 2, "sub": 13, "request": "2:13", "stages": ["2:13"], "confirmed": false}, {"id": "emc1:41:1b4c", "script": 41, "offset": 6988, "start": 6960, "end": 7001, "kind": 2, "sub": 14, "request": "2:14", "stages": ["2:14"], "confirmed": false}, {"id": "emc1:41:1b51", "script": 41, "offset": 6993, "start": 6960, "end": 7001, "kind": 2, "sub": 0, "request": "2:0", "stages": ["2:0"], "confirmed": false}, {"id": "emc1:42:1b60", "script": 42, "offset": 7008, "start": 7008, "end": 7015, "kind": 2, "sub": 1, "request": "2:1", "stages": ["2:1"], "confirmed": false}, {"id": "emc1:42:1b63", "script": 42, "offset": 7011, "start": 7008, "end": 7015, "kind": 1, "sub": 5, "request": "1:5", "stages": ["1:5"], "confirmed": false}, {"id": "emc1:43:1b76", "script": 43, "offset": 7030, "start": 7024, "end": 7044, "kind": 1, "sub": 3, "request": "1:3", "stages": ["1:3"], "confirmed": false}, {"id": "emc1:43:1b7d", "script": 43, "offset": 7037, "start": 7024, "end": 7044, "kind": 2, "sub": 101, "request": "2:101", "stages": ["2:101"], "confirmed": false}, {"id": "emc1:43:1b80", "script": 43, "offset": 7040, "start": 7024, "end": 7044, "kind": 3, "sub": 0, "request": "3:0", "stages": ["3:0"], "confirmed": false}, {"id": "emc1:44:1b90", "script": 44, "offset": 7056, "start": 7056, "end": 7060, "kind": 3, "sub": 1, "request": "3:1", "stages": ["3:1"], "confirmed": false}, {"id": "emc1:45:1ba0", "script": 45, "offset": 7072, "start": 7072, "end": 7076, "kind": 3, "sub": 5, "request": "3:5", "stages": ["3:5"], "confirmed": false}],button=document.getElementById('jmr-monitor-button'),panel=document.getElementById('jmr-monitor'),current=document.getElementById('jmr-current'),detail=document.getElementById('jmr-detail'),history=document.getElementById('jmr-history');let active=null,lastAction='',events=[],latest=null;
+const aliasKey="thl2_action_aliases_v1",defaultAliases={};
+const families=[],variants={"7:54":["chain:7:54"],"7:0":["chain:7:0"],"2:1":["chain:2:1>2:0>2:1"],"2:0":[],"7:55":[],"7:53":[],"7:52":[],"7:49":[],"7:48":[],"7:45":[],"7:44":[],"7:43":[],"7:42":[],"7:34":[],"7:33":[],"7:30":[],"7:29":[],"7:28":[],"7:27":[],"7:26":[],"7:23":[],"7:22":[],"7:21":[],"7:20":[],"7:18":[],"7:17":[],"7:16":[],"7:14":[],"7:13":[],"7:12":[],"7:11":[],"7:10":[],"7:9":[],"7:8":[],"7:7":[],"7:6":[],"7:5":[],"7:4":[],"7:3":[],"7:2":[],"7:1":[],"1:250":[],"2:101":[],"2:100":[],"2:14":[],"2:13":[],"2:12":[],"2:11":[],"2:10":[],"2:8":[],"2:7":[],"2:6":[],"1:6":[],"2:5":[],"1:5":[],"3:5":[],"2:4":[],"1:3":[],"1:1":[],"3:1":[],"1:0":[],"3:0":[]};
+const chainKey=seq=>'chain:'+seq.filter((x,i)=>!i||seq[i-1]!==x).join('>');
+const chainText=id=>id.slice(6).split('>').join(' → ');
+function normalize(raw){
+ const out={};
+ if(raw&&typeof raw==='object'&&!Array.isArray(raw)){
+  for(const [k,v] of Object.entries(raw)){
+   if(typeof v!=='string'||v.length>100)continue;
+   const id=siteMap[k]||k;
+   if(/^(?:\d{1,3}:\d{1,3}|chain:\d{1,3}:\d{1,3}(?:>\d{1,3}:\d{1,3})*)$/.test(id)&&(!siteMap[k]||!(id in raw)))
+    out[id]=aliasKey==='mhgu_action_aliases_v1'&&['7:101','7:239','chain:7:101>7:81>7:91','chain:7:239>7:235'].includes(id)&&v==='突进二连咬'?'二连咬':v;
+  }
+ }
+ return out;
+}
+function stored(){
+ const data=JSON.parse(localStorage.getItem(aliasKey)||'{}');
+ if(!data||Array.isArray(data)||typeof data!=='object')throw Error('别名存储格式异常');
+ return data;
+}
+function sharedNames(){
+ let direct={...defaultAliases};
+ try{Object.assign(direct,normalize(stored()))}catch(_){}
+ const result={...direct};
+ try{for(const [key,entry] of Object.entries(JSON.parse(localStorage.getItem(aliasKey+'_clips_v1')||'{}'))){
+  const req=siteMap[key];if(!req||!entry.stages)continue;
+  const seq=chainKey([req,...entry.stages]),ids=variants[req]??=[];
+  if(!ids.includes(seq))ids.push(seq);
+ }}catch{}
+ for(const [req,seqs] of Object.entries(variants)){
+  const names=new Set();
+  for(const id of seqs){
+   const name=direct[id]??direct[req]??'';
+   result[id]=name;names.add(name);
+  }
+  // A prediction has only the request, so never choose a branch name arbitrarily.
+  if(names.size===1)result[req]=[...names][0];
+  else if(names.size>1)result[req]=direct[req]||'';
+ }
+ return result;
+}
+
+const siteMap=Object.fromEntries(catalogue.map(r=>[r.id,r.request]));
+let latestNames=sharedNames();
+function aliases(){return latestNames}
+function reloadNames(){
+ latestNames=sharedNames();paint();
+ window.dispatchEvent(new Event('monster-aliases'));
+}
+window.jmrAliases=aliases;function name(r){const v=aliases()[r.request];return typeof v==='string'&&v.trim()?v.trim():''}
+function label(r,stages){
+ const id=chainKey([r.request,...stages]),names=aliases();
+ const alias=names[id]??names[r.request];
+ return chainText(id)+(alias?' · '+alias:'');
+}
+function paint(){if(!latest)return;const f=latest.f,a=latest.action,pc=latest.pc;current.toggleAttribute('data-fall',!!f.fallWindow);if(active){current.textContent=label(active.row,active.stages);detail.textContent=`当前阶段 ${a}  ·  动画 0x${f.motion_index.toString(16)}\n脚本指针 ${f.script}  ·  状态 ${f.state}\n${active.row.confirmed?'已对照的阶段链':'脚本入口匹配，阶段与行为边界待确认'}`}else{const v=aliases()[a];current.textContent=`当前动作 ${a}${v?' · '+v:' · 暂无别名'}`;detail.textContent=`动画 0x${f.motion_index.toString(16)}  ·  脚本指针 ${f.script}  ·  状态 ${f.state}`}history.textContent=events.length?'最近动作':'';
+ for(const e of events.slice(-8).reverse()){
+  history.append('\n');
+  if(e.hadFall){const mark=document.createElement('span');mark.className='jmr-fell';mark.textContent='坠';history.append(mark)}
+  history.append(e.row?label(e.row,e.stages):e.action+(aliases()[e.action]?' · '+aliases()[e.action]:' · 未关联'))
+ }
+}
+button.onclick=()=>{panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)paint()};window.addEventListener('storage',e=>{if(!e.key||e.key===aliasKey)reloadNames()});
+for(const type of ['focus','pageshow'])window.addEventListener(type,reloadNames);
+window.jmrObserve=f=>{try{if(!f||!Array.isArray(f.action))return;const action=f.action.slice(0,2).join(':'),pc=Number.parseInt(f.script,16);if(!Number.isFinite(pc))return;latest={f,action,pc};if(active&&(pc<active.row.start||pc>=active.row.end)){events.push({hadFall:active.hadFall,row:active.row,stages:active.stages.slice()});active=null}if(!active){let exact=catalogue.filter(r=>r.offset+3===pc);if(exact.length===1)active={row:exact[0],stages:[]};else {const matches=catalogue.filter(r=>pc>=r.start&&pc<r.end&&r.stages.includes(action));if(matches.length===1)active={row:matches[0],stages:[]}}}if(active&&active.stages.at(-1)!==action)active.stages.push(action);if(!active&&(action!==lastAction||events.at(-1)?.row))events.push({action});if(f.fallWindow){
+ const entry=active||events.at(-1);
+ if(entry&&(active||entry.action===action))entry.hadFall=true;
+}lastAction=action;if(events.length>20)events=events.slice(-20);if(!panel.hidden)paint()}catch(e){console.warn('action monitor:',e)}};
+})();</script><script type="module">async function loadG({refs,chain,missing}){
+ const unzip=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ const get=async name=>{const r=await fetch('https://i.penguinlicker.dpdns.org/ct/data/'+name);if(!r.ok)throw Error('资源加载失败 '+r.status);return new Uint8Array(await r.arrayBuffer())};
+ const target=document.querySelector('#status');
+ target.textContent='正在读取任务与怪物资源…';
+ const result={},pages={};
+ const other=Promise.all(Object.entries(refs).map(async([k,v])=>{
+  const b=await get(v);
+  if(k==='pages'||k==='more')pages[k]=JSON.parse(new TextDecoder().decode(await unzip(b)));
+  else result[k]=b.toBase64?b.toBase64():btoa(Array.from({length:Math.ceil(b.length/16384)},(_,i)=>String.fromCharCode(...b.subarray(i*16384,(i+1)*16384))).join(''));
+ }));
+ const [chunks]=await Promise.all([Promise.all(chain.map(async name=>unzip(await get(name)))),other]);
+ Object.assign(result,pages.pages,pages.more);for(const k of missing)delete result[k];
+ let base=chunks[0];
+ for(const b of chunks.slice(1)){
+  const v=new DataView(b.buffer,b.byteOffset,b.byteLength),out=new Uint8Array(v.getUint32(0,true));
+  let j=0;
+  for(let i=4;i<b.length;){
+   const n=v.getUint32(i,true),ref=v.getUint32(i+4,true),at=ref&0x7fffffff;i+=8;
+   out.set(b.subarray(i,i+n),j);i+=n;j+=n;
+   if(ref){out.set((ref>>>31?out:base).subarray(at,at+4608),j);j+=4608}
+  }
+  if(j!==out.length)throw Error('快照长度不符');
+  base=out;
+ }
+ result.snapshot=base;
+ return result;
+}
+const ASSETS=await loadG(RESOURCE_MAP).catch(e=>{document.querySelector('#status').textContent=e.message;throw e});
+
+const $=s=>document.getElementById(s), err=$('error');
+function raw(key){if(key==='snapshot')return ASSETS[key].slice();return Uint8Array.from(atob(ASSETS[key]),x=>x.charCodeAt(0))}
+async function bytes(key){const a=raw(key);return new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
+async function txt(key){return new TextDecoder().decode(await bytes(key))}
+function moduleUrl(text){return URL.createObjectURL(new Blob([text],{type:'text/javascript'}))}
+try{
+ const core=moduleUrl(await txt('core'));
+ const threeUrl=moduleUrl((await txt('three')).replaceAll("'./three.core.js'",JSON.stringify(core)));
+ const THREE=await import(threeUrl); globalThis.__THREE=THREE;
+ const controlsUrl=moduleUrl((await txt('controls')).replaceAll("from 'three'",`from ${JSON.stringify(threeUrl)}`));
+ const {OrbitControls}=await import(controlsUrl);
+ const monsterUrl=moduleUrl((await txt('monster')).replace("import * as THREE from 'three';",'const THREE=globalThis.__THREE;'));
+ const {Monster}=await import(monsterUrl);
+ const canvas=$('world'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x111a20);
+ const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xd8e8ef,0x4b3329,2));const sun=new THREE.DirectionalLight(0xffd5ae,2);sun.position.set(1000,2500,1700);scene.add(sun);
+ const camera=new THREE.PerspectiveCamera(48,1,1,30000);camera.position.set(2700,2200,4200);const controls=new OrbitControls(camera,canvas);controls.maxPolarAngle=Math.PI/2-0.01;controls.target.set(0,350,0);controls.update();
+ 
+ const player=new THREE.Mesh(new THREE.SphereGeometry(60,20,12),new THREE.MeshStandardMaterial({color:0x4ad5da,emissive:0x153e43}));scene.add(player);
+ const monster=new Monster(scene), mesh=JSON.parse(await txt('mesh'));const texture=new THREE.TextureLoader().load('data:image/png;base64,'+ASSETS.texture);monster._build(mesh,texture);
+ const {createEngine}=await import(moduleUrl(await txt('engine'))),metadata=JSON.parse(await txt('metadata')),seedVariants=JSON.parse(await txt('seed_variants'));
+  // Ordinary HTTP hosting can serve local side modules. The engine still
+ // verifies source bytes and their validity masks against its own snapshot.
+ let moduleIndex;
+ async function localModule(page,base){
+  try{
+   const url=new URL('https://i.penguinlicker.dpdns.org/ct/modules/',base);
+   moduleIndex??=fetch(new URL('pages.json',url),{cache:'no-cache'}).then(r=>r.ok?r.json():null);
+   const key=metadata.startTick+(metadata.snapshotTag||'')+'/'+page.toString(16);
+   const row=(await moduleIndex)?.[key];
+   if(!row)return null;
+   const [sha,sourceSha256,validSha256]=row;
+   if(!/^[a-f0-9]{64}$/.test(sha))return null;
+   const r=await fetch(new URL(sha+'.bin',url));
+   if(!r.ok)return null;
+   const b=await r.arrayBuffer();
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+   if(digest!==sha)return null;
+   const bytes=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+   return {bytes,sourceSha256,validSha256};
+  }catch{return null}
+ }
+const sideProvider=async page=>{const stem='side_'+page.toString(16);if(ASSETS[stem+'.wasm']){const info=JSON.parse(await txt(stem+'.json'));return {bytes:await bytes(stem+'.wasm'),sourceSha256:info.sha256,validSha256:info.valid_sha256}}const local=await localModule(page,location.href);if(local)return local;const response=await fetch('https://i.penguinlicker.dpdns.org/codexjmr/compiler/page/'+metadata.startTick+(metadata.snapshotTag||'')+'/'+page.toString(16));if(!response.ok)throw Error('代码页服务 HTTP '+response.status);return {bytes:await response.arrayBuffer(),sourceSha256:response.headers.get('X-Source-SHA256'),validSha256:response.headers.get('X-Valid-SHA256')}};
+ const engine=await createEngine({wasmBytes:await bytes('aiwasm'),snapshotGzip:raw('snapshot'),metadata,sideProvider,experimentalUnitManager:Boolean(metadata.actorPhase2c),onProgress:message=>$('status').textContent=message});
+ window.jlgParts.init(engine.partState());const initial=engine.snapshot(),offsets=[initial.monster_position[0],0,initial.monster_position[2]],hunter=[initial.monster_position[0],0,initial.monster_position[2]+1800],keys=new Set(), clipCache=new Map();let lastSend=0,lastFrame=performance.now(), state={frame:initial}, pendingMotion=null, clipKey=null, follow=true, initializedHunter=true, pointerDown=null,pendingInput=hunter.slice(),pendingHits=0,paused=true,rateStart=performance.now(),rateCount=0,rate=0;
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(50000,50000),new THREE.MeshStandardMaterial({color:0x36423e,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-1;scene.add(ground);
+  const joystick=$('joystick'),stick=$('stick'),joy={x:0,y:0,id:null};function joyMove(ev){const r=joystick.getBoundingClientRect(),radius=r.width*.36;let x=(ev.clientX-r.left-r.width/2)/radius,y=(ev.clientY-r.top-r.height/2)/radius;const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}joy.x=x;joy.y=y;stick.style.transform=`translate(${x*radius}px,${y*radius}px)`}joystick.addEventListener('pointerdown',ev=>{ev.preventDefault();joy.id=ev.pointerId;joystick.setPointerCapture(ev.pointerId);joyMove(ev)});joystick.addEventListener('pointermove',ev=>{if(ev.pointerId===joy.id)joyMove(ev)});function joyEnd(ev){if(ev.pointerId!==joy.id)return;joy.id=null;joy.x=joy.y=0;stick.style.transform=''}joystick.addEventListener('pointerup',joyEnd);joystick.addEventListener('pointercancel',joyEnd);
+ controls.target.set(hunter[0]-offsets[0],70,hunter[2]-offsets[2]);camera.position.copy(controls.target).add(new THREE.Vector3(0,300,2000));controls.update();monster.pos.set(initial.monster_position[0]-offsets[0],0,initial.monster_position[2]-offsets[2]);monster.yaw=(initial.angle&65535)*Math.PI*2/65536;monster.syncTransform();
+ $('status').textContent='已暂停，可先设置猎人位置和开局种子';$('recenter').textContent='重置视角';const seedChoice=$('seed');
+ const randomSeed=crypto.getRandomValues(new Uint32Array(1))[0];
+ seedChoice.options[0].textContent='每局随机 · '+randomSeed;
+ seedChoice.value='random';
+ function useSeed(){
+  engine.setFlatSeed(seedChoice.value==='random'?randomSeed:0);
+ }
+ useSeed();
+ seedChoice.onchange=()=>{try{useSeed();err.textContent=''}catch(e){seedChoice.value=engine.variant==='seed0'?'seed0':'random';err.textContent=String(e)}};
+ $('toggle').onclick=()=>{paused=!paused;if(!paused)$('seed').disabled=true;rateStart=performance.now();rateCount=0;rate=0;$('toggle').textContent=paused?'继续':'暂停';if(paused)$('status').textContent='已暂停';};$('reset').onclick=()=>location.reload();$('damage').onclick=()=>{pendingHits++};
+ function send(){hunter[1]=offsets[1];pendingInput=hunter.slice()}
+ function applyOriginalPose(f){const bones=engine.boneMatrices(),scale=engine.modelScale();if(bones.length!==monster.boneObjs.length||scale.some(x=>!Number.isFinite(x)||x===0))throw Error('原模型骨骼或尺寸不匹配');monster.root.scale.set(...scale);monster.animGroup.position.set(0,0,0);monster.animGroup.quaternion.identity();const rootWorld=new THREE.Vector3(...bones[0].slice(0,3));rootWorld.sub(new THREE.Vector3(...f.monster_position)).applyAxisAngle(new THREE.Vector3(0,1,0),-monster.yaw);rootWorld.set(rootWorld.x/scale[0],rootWorld.y/scale[1],rootWorld.z/scale[2]);for(let i=0;i<bones.length;i++){const b=monster.boneObjs[i],v=bones[i];if(i===0)b.position.copy(rootWorld);else b.position.set(v[4],v[5],v[6]);b.quaternion.set(v[8],v[9],v[10],v[11]).normalize();b.scale.set(v[12],v[13],v[14])}monster.root.updateMatrixWorld(true);monster.skeleton.update()}
+
+ function changeHunter(x,z){hunter[0]=x+offsets[0];hunter[2]=z+offsets[2];send()}
+ canvas.addEventListener('pointerdown',ev=>{pointerDown=[ev.clientX,ev.clientY]});canvas.addEventListener('pointerup',ev=>{if(!pointerDown||Math.hypot(ev.clientX-pointerDown[0],ev.clientY-pointerDown[1])>6)return;pointerDown=null;const r=canvas.getBoundingClientRect(),v=new THREE.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);const ray=new THREE.Raycaster();ray.setFromCamera(v,camera);const hit=ray.intersectObject(ground)[0];if(hit&&!forecast.probe(hit.point))changeHunter(hit.point.x,hit.point.z)});
+ window.addEventListener('keydown',e=>{if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())){keys.add(e.key.toLowerCase());e.preventDefault()}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());$('recenter').onclick=()=>{const t=new THREE.Vector3(hunter[0]-offsets[0],70,hunter[2]-offsets[2]);controls.target.copy(t);camera.position.copy(t).add(new THREE.Vector3(0,300,2000));controls.update()};$('near').onclick=()=>{if(state?.frame){const m=state.frame.monster_position;hunter.splice(0,3,m[0]+3,m[1]+4,m[2]+12);send()}};
+function makeForecast(){
+ const probeButton=$('probe-floor');
+ let probing=false,probePos=null,probePool=null;
+ function probeMode(on){
+  probing=on;probePos=probePool=inspect=lastCell=null;
+  probeButton.textContent=on?'退出查点':'查询地面点';
+  probeButton.setAttribute('aria-pressed',String(on));
+  probeButton.style.background=on?'#126c66':'';
+  pin.visible=false;
+ }
+ const pin=new THREE.Mesh(new THREE.SphereGeometry(27,12,8),new THREE.MeshBasicMaterial({color:0xffdf73}));
+ pin.visible=false;scene.add(pin);
+ function probe(p){
+  if(!probing||box.hidden)return false;
+  if(!data||!worker){list.textContent='等待预演到达选招帧';return true}
+  probePos=[p.x+offsets[0],hunter[1],p.z+offsets[2]];
+  pin.position.set(p.x,30,p.z);pin.visible=true;
+  inspect=lastCell=probePool=null;
+  worker.postMessage({id:seq,point:probePos});
+  return true;
+ }
+ probeButton.onclick=()=>probeMode(!probing);
+ 
+ let pendingPoint=null,pointTime=0;
+ function matchesPoint(p,x,z){return p&&Math.abs(p[0]-x)<.001&&Math.abs(p[2]-z)<.001}
+ function poolAt(c,x,z){return c?.pool|| (matchesPoint(data?.standing?.pos,x,z)?data.standing.pool:null)}
+ 
+ let observedKey='',observedTail='';
+ window.addEventListener('monster-aliases',()=>{
+  names=window.jmrAliases();lastCell=null;
+  for(const {el,g} of labels){
+   el.textContent=g.pool.slice(0,2).map(([k,w])=>alias(k)+' '+percent(w)).join('\n')+(g.pool.length>2?' +'+(g.pool.length-2):'');
+  }
+  if(observedKey){observed='上次实出 '+alias(observedKey)+observedTail;note.textContent=observed}
+  if(data&&!box.hidden)draw();
+ });
+ const btn=$('forecast'),box=$('forecast-box'),status=$('forecast-status'),list=$('forecast-list'),note=$('forecast-note');
+ let worker,ready=false,seq=0,seedTick=0,epoch='',data=null,model=null,names={},labels=[],lastCell=null,observed='',lastOrigin=null,inspect=null;
+ // The opaque floor is a backdrop. Draw it first, without writing depth;
+ // the actor and hunter still occlude the translucent overlay normally.
+ ground.renderOrder=-1000;ground.material.depthWrite=false;
+ const root=new THREE.Group(),tau=Math.PI*2;scene.add(root);
+ const keyOf=f=>{const c=engine.combatState();return [f.script,f.group,c.hp,c.enraged].join('/')};
+ const stats=window.jmrForecastStats={started:0,replaced:0,late:0,errors:0,finished:0,recent:[]};
+ let current=null;
+ function finish(reason){
+  if(!current)return;
+  current.result=reason;stats[reason]++;current.elapsedMs=Math.round(performance.now()-current.start);
+  stats.recent.push(current);if(stats.recent.length>50)stats.recent.shift();current=null;
+ }
+ const percent=w=>Number(w.toFixed(2))+'%';
+ const alias=k=>names[k]||k;
+ function clear(){
+  for(const m of root.children){m.geometry.dispose();m.material.dispose()}
+  root.clear();labels.forEach(x=>x.el.remove());labels=[];lastCell=null;list.replaceChildren();
+ }
+ function lookup(x,z){
+  if(!data)return null;
+  const dx=x-data.o[0],dz=z-data.o[2],r=Math.hypot(dx,dz),a=((Math.atan2(dx,dz)*256/tau-data.yaw+640)%256)-128;
+  if(r===0)return null;
+  return data.cells.find(c=>{const [u,v,l,h]=c.box;return a>=u&&a<v&&r>=l&&r<h});
+ }
+ // Split shared edges at all radial and angular endpoints. Flood only through
+ // complete equal weight vectors, including the seam behind the monster.
+ function paint(m){
+  clear();data=m;pendingPoint=null;
+  inspect=null;
+  const ticks=i=>[...new Set(m.cells.flatMap(c=>c.box.slice(i,i+2)).concat(i?[0,3000]:[-128,128]))].sort((a,b)=>a-b);
+  const A=ticks(0),R=ticks(2),cols=A.length-1,rows=R.length-1;
+  const grid=new Map(),verts=[],colors=[],edges=[];
+  const point=(u,r)=>[m.o[0]-offsets[0]+Math.sin((m.yaw+u)*tau/256)*r,2,m.o[2]-offsets[2]+Math.cos((m.yaw+u)*tau/256)*r];
+  const idx=(a,r)=>r*cols+(a+cols)%cols;
+  for(const c of m.cells){
+   if(!c.pool)continue;
+   c.sig=JSON.stringify(c.pool);
+   const [a,b,l,h]=c.box;
+   for(let i=A.indexOf(a);i<A.indexOf(b);i++)for(let j=R.indexOf(l);j<R.indexOf(h);j++)grid.set(idx(i,j),{c,i,j});
+  }
+  const groups=[];
+  for(const start of grid.values()){
+   if(start.group)continue;
+   const g={pool:start.c.pool.slice().sort((a,b)=>b[1]-a[1]),size:0},stack=[start];
+   groups.push(g);start.group=g;
+   while(stack.length){
+    const {c,i,j}=stack.pop();c.group=g;
+    const a=A[i],b=A[i+1],l=R[j],h=R[j+1],area=(b-a)*(h*h-l*l);g.size+=area;
+    if(!g.best||area>g.best){g.best=area;g.center=point((a+b)/2,(l+h)/2)}
+    const border=(di,dj)=>{
+     const next=grid.get(idx(i+di,j+dj));
+     if(!next||next.c.sig!==c.sig)return true;
+     if(!next.group){next.group=g;stack.push(next)}return false;
+    };
+    if(border(-1,0))edges.push(...point(a,l),...point(a,h));
+    if(border(1,0))edges.push(...point(b,l),...point(b,h));
+    const inner=border(0,-1),outer=border(0,1);
+    const hash=[...c.sig].reduce((s,x)=>Math.imul(s^x.charCodeAt(0),16777619),2166136261)>>>0;
+    const color=new THREE.Color().setHSL(((hash^(hash>>>13))>>>0)%360/360,.7,.53);
+    g.tint='#'+color.getHexString();
+    const count=Math.ceil((b-a)/1.5);
+    for(let t=0;t<count;t++){
+     const u=a+(b-a)*t/count,v=a+(b-a)*(t+1)/count;
+     const p=point(u,l),q=point(u,h),s=point(v,l),w=point(v,h);
+     verts.push(...p,...q,...w,...w,...s,...p);
+     for(let k=0;k<6;k++)colors.push(color.r,color.g,color.b);
+     if(inner)edges.push(...p,...s);if(outer)edges.push(...q,...w)
+    }
+   }
+  }
+  function geometry(arr){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));return g}
+  if(verts.length){
+   const geo=geometry(verts);geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+   root.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true,transparent:true,opacity:.45,depthWrite:false})));
+   root.add(new THREE.LineSegments(geometry(edges),new THREE.LineBasicMaterial({color:0xe6f7ef,transparent:true,opacity:.64,depthWrite:false})));
+  }
+  for(const g of groups.sort((x,y)=>y.size-x.size)){
+   const el=document.createElement('div');el.className='floor-label';el.style.borderLeftColor=g.tint;
+   el.textContent=g.pool.slice(0,2).map(([k,w])=>alias(k)+' '+percent(w)).join('\n')+(g.pool.length>2?' +'+(g.pool.length-2):'');
+   el.onclick=()=>{inspect=inspect===g?null:g;lastCell=null};
+   document.body.append(el);labels.push({el,g,pos:new THREE.Vector3(...g.center)});
+  }
+  model=m.at;status.textContent='预计 #'+m.at+' · '+groups.length+' 个区域'+(m.done?(m.cells.some(c=>!c.pool)?' · 空白区可点选查询':''):' · 计算中');
+  note.textContent=observed;
+ }
+ function update(f,d,hit){
+  if(!ready||box.hidden)return;
+  const k=keyOf(f);
+  if(d?.pos&&data){
+   const c=lookup(d.pos[0],d.pos[2]);
+   observedKey=d.request;observedTail=(data.at!==d.tick?' · 时点变化':!poolAt(c,d.pos[0],d.pos[2])?' · 未覆盖':poolAt(c,d.pos[0],d.pos[2]).some(x=>x[0]===d.request)?' · 在预判池内':' · 与预判不符');observed='上次实出 '+alias(observedKey)+observedTail;
+  }
+  const drift=lastOrigin&&Math.hypot(f.hunter_position[0]-lastOrigin[0],f.hunter_position[2]-lastOrigin[2]);
+  if(k!==epoch||hit||d||model&&state.tick>=model||(!data&&state.tick-seedTick>300)||data?.done&&drift>450&&state.tick-seedTick>35&&data.at-state.tick>26){
+   const start=performance.now(),seed=engine.forecastSeed();if(!seed)return;
+   finish('replaced');stats.started++;
+   current={start,tick:state.tick,why:hit?'input':d?'request':k!==epoch?'script/state':model&&state.tick>=model?'expired':'refresh',seedMs:performance.now()-start,bytes:seed.pages.byteLength};
+   probePos=probePool=null;pin.visible=false;lastOrigin=f.hunter_position.slice();epoch=k;seedTick=state.tick;model=null;data=null;inspect=null;$('forecast-title').textContent='地面预判 · 当前站位';clear();names=window.jmrAliases?.()||{};
+   status.textContent='从 #'+seedTick+' 向前预演…';note.textContent=observed;
+   worker.postMessage({id:++seq,seed,ground:offsets[1]},[seed.pages.buffer]);
+  }
+ }
+ function draw(){
+  if(!data||box.hidden)return;
+  if(probing){
+   if(!probePos){$('forecast-title').textContent='点地面查权重 · 猎人不移动';list.replaceChildren();return}
+   if(!probePool){list.textContent='正在按选招帧查询…';return}
+  }
+  const c=inspect||lookup(hunter[0],hunter[2]);
+  const [px,py,pz]=hunter;
+  const point=!inspect&&!c?.group&&matchesPoint(data.standing?.pos,px,pz)?data.standing:null;
+  const group=probing?probePool:inspect||c?.group||point;
+  if(!group&&c&&data.done&&!point&&!pendingPoint&&performance.now()-pointTime>=100){
+   pendingPoint=[px,py,pz];pointTime=performance.now();
+   worker.postMessage({id:seq,point:pendingPoint});
+  }
+  if((probing?probePool:point||c)!==lastCell||!list.childNodes.length){
+   lastCell=probing?probePool:point||c;list.replaceChildren();
+   $('forecast-title').textContent=probing?'黄点 · 选招帧单点权重':inspect?'点此返回当前站位':point?'当前站位 · 单点权重':'地面预判 · 当前站位';
+   if(!group){
+    const r=Math.hypot(hunter[0]-data.o[0],hunter[2]-data.o[2]);
+    list.textContent=r>=3000?'站位超出预判半径 3000':r===0?'与预演原点重合，方向未定':!c&&!data.done?'正在计算此站位…':c?'正在计算当前站位…':'此分支权重尚未解析';
+   }
+   else for(const [k,w] of group.pool){
+    const row=document.createElement('div'),pct=document.createElement('b');
+    row.textContent=k+(names[k]?' · '+names[k]:'');pct.textContent=w==null?'':percent(w);row.append(pct);list.append(row);
+   }
+  }
+  const used=[];
+  for(const {el,pos,g} of labels){
+   const v=pos.clone().project(camera),x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
+   el.hidden=Math.abs(v.z)>1||x<50||x>innerWidth-50||y<50||y>innerHeight-28||used.some(([a,b])=>Math.abs(x-a)<153&&Math.abs(y-b)<55);
+   if(!el.hidden){el.style.left=x+'px';el.style.top=y+'px';el.style.outline=group===g?'1px solid white':'';used.push([x,y])}
+  }
+ }
+ function close(){
+  probeMode(false);finish('replaced');++seq;worker?.terminate();worker=null;ready=false;epoch='';model=data=null;observedKey=observed='';clear();
+  engine.listenRange(false);box.hidden=true;btn.setAttribute('aria-pressed','false');document.body.classList.remove('ranging');
+ }
+ async function open(){
+  if(!$('jmr-monitor').hidden)$('jmr-monitor-button').click();
+  box.hidden=false;btn.setAttribute('aria-pressed','true');document.body.classList.add('ranging');
+  status.textContent='启动独立预演…';note.textContent='';
+  const id=++seq,src=moduleUrl(await txt('engine')+'\n'+"// Ground partition in relative turn units (256 per revolution), game distance.\nconst tau=Math.PI*2,limit=3000;\nconst floatOf=x=>new Float32Array(new Uint32Array([x]).buffer)[0];\nconst point=(o,yaw,u,r,g)=>[o[0]+Math.sin((u+yaw)*tau/256)*r,g,o[2]+Math.cos((u+yaw)*tau/256)*r];\n// Offset circles intersect a polar cell over a range of radii. Keep the\n// transition strip unresolved instead of assigning it the centre's pool.\nfunction offsetCut(x,z,radius,a,b,l,h){\n const length=Math.hypot(x,z);\n const theta=Math.atan2(x,z)*256/tau;\n const proj=u=>length*Math.cos((u-theta)*tau/256);\n const v=[proj(a),proj(b)];\n for(const u of [theta,theta-256,theta+256,theta-128,theta+128])if(u>=a&&u<=b)v.push(proj(u));\n const lo=Math.min(...v),hi=Math.max(...v);\n const r=Math.max(l,Math.min(hi,h));\n const d2=(r,p)=>r*r-2*r*p+length*length;\n if(d2(r,hi)>=radius**2||Math.max(d2(l,lo),d2(h,lo))<=radius**2)return null;\n // Conservative triangle inequality for the inner and outer full annuli.\n for(const t of [Math.abs(radius-length),radius+length])if(t>l+.01&&t<h-.01)return [2,t];\n return false;\n}\nfunction splitTest(q,pos,box,draws,exact=false,origins=[]){\n const roll=draws.at(-1),sites=[];let generation=-1,retry=-1;\n const [a,b,l,h]=box;\n let end=100,weighted=false,checked=false,unsupported=false,cut=null;\n const dist=Math.hypot(...pos.map((x,i)=>x-q.origin[i]));\n if(!exact&&q.tests.some(([op])=>[29,46,22].includes(op))&&q.target.some((x,i)=>Math.abs(x-pos[i])>.01))unsupported=true;\n for(const [op,x,y,n] of q.tests){\n  const code=emc[q.path[n-1]];\n  if(op===99)unsupported=true;\n  if(op===2){\n   if(x!==generation){\n    generation=x;\n    const site=q.path[n-1];\n    retry=sites.indexOf(site);sites.push(site);\n    if(sites.length>draws.length)break;\n   }\n   if(y!==draws[sites.length-1]||code!==2)unsupported=true;\n   weighted=true;checked=false;\n  }\n  if(op===3&&code===2){\n   if(y!==draws[sites.length-1]||!weighted)unsupported=true;\n   checked=true;if(sites.length===draws.length&&x>roll)end=Math.min(end,x);\n  }\n  if(op===29||op===46){\n   if(!exact&&(y&65535)!==q.angle)unsupported=true;\n   for(const t of (op===29?[-x,x]:[0]))if(t>a&&t<b&&!cut)cut=[0,t];\n  }\n  if(op===22&&!exact){\n   const radius=floatOf(x),value=floatOf(y);\n   if(!Number.isFinite(radius+value))unsupported=true;\n   // 0x8e3c8 takes the absolute vertical difference, constant on the floor.\n   if(code===0x73){if(Math.abs(value-Math.abs(pos[1]-q.origin[1]))>.05)unsupported=true;continue}\n   if(code===0x58){\n    if(Math.abs(value-Math.hypot(pos[0]-q.origin[0],pos[2]-q.origin[2]))>.05)unsupported=true;\n    if(radius>l&&radius<h&&!cut)cut=[2,radius];continue\n   }\n   if(code===11&&origins.length){\n    const [dx,dz]=origins[0],yaw=q.angle*tau/65536;\n    if(dx||dz){\n     const x=q.origin[0]+dx*Math.cos(yaw)+dz*Math.sin(yaw);\n     const z=q.origin[2]+dz*Math.cos(yaw)-dx*Math.sin(yaw);\n     if(!Number.isFinite(x+z)||Math.abs(Math.hypot(pos[0]-x,pos[2]-z)-value)>.05){unsupported=true;continue}\n     const edge=offsetCut(dx,dz,radius,a,b,l,h);\n     if(edge===false)unsupported=true;else if(edge&&!cut)cut=edge;\n     continue\n    }\n   }\n   if(Math.abs(value-dist)>.05||![11,22,0x77,0x7c].includes(code))unsupported=true;\n   const t=Math.sqrt(Math.max(0,radius**2-(q.origin[1]-pos[1])**2));\n   if(t>l&&t<h&&!cut)cut=[2,t];\n  }\n }\n // 0x89270 compares the unsigned relative bearing against two byte endpoints.\n if(!exact)for(const pc of q.path){\n  if(emc[pc]!==0x6c||emc[pc+1]!==0)continue;\n  if(emc[pc+2]!==0||q.target.some((x,i)=>Math.abs(x-pos[i])>.01)){unsupported=true;continue}\n  for(const val of [emc[pc+3],emc[pc+4]]){\n   const t=val>127?val-256:val;\n   if(t>a&&t<b&&!cut)cut=[0,t];\n  }\n }\n if(weighted&&!checked)unsupported=true;\n const next=sites.length>draws.length;\n const stop=next?q.tests.filter(t=>t[0]===2).at(draws.length)?.[3]:undefined;\n if(q.path.slice(0,stop).some(pc=>!allowed.has(emc[pc])&&!(emc[pc]===0x80&&[0,2,255].includes(emc[pc+1]))))unsupported=true;\n return {cut,end,unsupported,next,retry};\n}\nconst allowed=new Set([0x41,0x75,0x31,0x66,0x59,0x5a,0x70,0x7c,0x39,0x76,0x48,0x58,0x6d,0x72,0x73,0x87,0x91,0x29,0x3a,0x2a,0x64,0x65,0x69,0x77,0x78,0x84,0x98,0x43,0x6c,0,1,2,10,11,0xc,0x68,0x11,0x14,0x16,0x1c,0x1d,0x20,0x24,0x2e,0x35,0x3f,0x4b,0x4e,0x54,0x5f,0x61,0x6a,0x6e,0x6f,0x79,0x82,0x83,0x90,0x92,0x96,0x97,0x9b,255]);\nasync function partition(sim,d,g,send,cancel,single=null){\n const check=await sim.sample(d,d.pos,0,999);\n if(check.key!==d.request||check.path.map(x=>x.toString(16)).join()!==d.path.join())throw Error('预演现场复核失败');\n const o=check.origin,yaw=check.angle/256;\n g=d.pos[1];\n const origins=sim.distanceOrigins?.()||[];\n const queue=[[-128,128,0,limit]],cells=[];\n const dx=d.pos[0]-o[0],dz=d.pos[2]-o[2];\n const focus=[((Math.atan2(dx,dz)*256/tau-yaw+640)%256)-128,Math.hypot(dx,dz)];\n let standing=null;let calls=0,last=performance.now(),sent=0;\n while(queue.length&&!cancel()){\n  const box=queue.pop(),[a,b,l,h]=box;let exact=!!single;\n  let pos=single||point(o,yaw,(a+b)/2,(l+h)/2,g),pool={};\n  let cut=null,bad=false;\n  async function enumerate(prefix){\n   const totals={};let valid=0;\n   for(let roll=0;roll<100&&!bad&&!cut;){\n    const draws=[...prefix,roll];\n    let q;try{q=await sim.sample(d,pos,0,draws,true)}catch(err){if(String(err).includes('条件过多')){bad=true;break}throw err}calls++;\n    const t=splitTest(q,pos,box,draws,exact,origins);\n    if(!exact&&t.cut){cut=t.cut;break}\n    if(!exact&&(!q.path.length||q.tests.length&&(q.angle!==check.angle||q.origin.some((x,i)=>Math.abs(x-o[i])>.01)))||t.unsupported||t.end<=roll){bad=true;break}\n    const weight=t.end-roll;roll=t.end;\n    if(t.next&&t.retry===prefix.length)continue;\n    if(t.next&&t.retry<0&&draws.length>=8){bad=true;break}\n    const branch=t.next?(t.retry>=0?{['retry'+t.retry]:1}:await enumerate(draws)):{[q.key??'本帧无新指令']:1};\n    if(bad||cut)break;\n    valid+=weight;\n    for(const [k,v] of Object.entries(branch))totals[k]=(totals[k]||0)+v*weight;\n   }\n   // A return to this same draw without issuing an action consumes a new\n   // random value. Report weights conditional on an accepted request.\n   // A nested draw can return to an ancestor. Remove only that ancestor's\n   // self-loop, preserving the conditional mass of all its descendant rolls.\n   const loop='retry'+prefix.length;\n   if(totals[loop]){valid-=totals[loop];delete totals[loop]}\n   if(valid<=1e-10&&!cut)bad=true;\n   for(const k in totals)totals[k]/=valid;\n   return totals;\n  }\n  let weights;try{weights=await enumerate([])}finally{sim.releaseRoll()}\n  for(const [k,v] of Object.entries(weights))pool[k]=Number((100*v).toFixed(10));\n  if(single){send({point:single,pool:bad?null:Object.entries(pool).sort((a,b)=>b[1]-a[1]),at:d.tick});return}\n  if(cut){\n   const [i,t]=cut,left=box.slice(),right=box.slice();left[i+1]=right[i]=t;\n   // Visit the branch containing the hunter first; never infer a pool from a neighbour.\n   if(focus[i/2]>=t)queue.push(left,right);else queue.push(right,left);\n  }else{\n   const unresolved=bad;\n   cells.push({box,pool:bad?null:Object.entries(pool).sort(([x],[y])=>x.localeCompare(y))});\n   if(unresolved&&!standing&&focus[0]>=a&&focus[0]<b&&focus[1]>=l&&focus[1]<h){\n    exact=true;pos=d.pos;bad=false;\n    try{const result=await enumerate([]);if(!bad)standing={pos,pool:Object.entries(result).map(([k,v])=>[k,100*v]).sort((a,b)=>b[1]-a[1])}}\n    finally{sim.releaseRoll()}\n   }\n  }\n  if(!queue.length||cells.length>sent&&(!sent||performance.now()-last>140)){\n   sent=cells.length;\n   send({cells,standing,o,yaw,calls,done:!queue.length,at:d.tick});\n   if(queue.length)await new Promise(r=>setTimeout(r,0));last=performance.now();\n  }\n  if(calls>12000)throw Error('本次条件过多');\n }\n}\nlet savedDecision,pointJob;\nlet pending=new Map(),boot,emc,job,running=false;\nfunction sideProvider(page){return new Promise((resolve,reject)=>{pending.set(page,{resolve,reject});postMessage({page})})}\nasync function processQueue(){\n if(running)return;running=true;\n while(job||pointJob){\n  if(!job){\n   const {point,id}=pointJob;pointJob=null;\n   if(savedDecision?.id===id){\n    try{await partition(await boot,savedDecision.d,point[1],sendPoint=>postMessage({id,...sendPoint}),()=>!!job,point)}\n    catch(e){postMessage({id,point,pool:null,detail:String(e)})}\n   }\n   continue\n  }\n  savedDecision=pointJob=null;\n  const {seed,ground,id}=job;job=null;\n  const start=performance.now();\n  let initMs=0,forwardMs=0;\n  const send=data=>postMessage({id,...data,initMs,forwardMs,totalMs:performance.now()-start});\n  try{\n   const sim=await boot;sim.startForecast(seed);initMs=performance.now()-start;\n   let last=performance.now();\n   for(let i=0;i<480&&!job;i++){\n    await sim.advance();\n    const d=sim.takeDecision();\n    if(d){\n     if(d.error)throw Error(d.error);\n     sim.loadDecision(d);savedDecision={id,d};forwardMs=performance.now()-start-initMs;\n     await partition(sim,d,ground,send,()=>!!job);break;\n    }\n    if(i===479)send({error:'480 帧内未见请求'});\n    if(performance.now()-last>40){await new Promise(r=>setTimeout(r,0));last=performance.now()}\n   }\n  }catch(e){send({error:String(e)})}\n }\n running=false;\n}\nonmessage=({data:m})=>{\n if(m.init){emc=m.emc;boot=createEngine({...m.init,sideProvider,experimentalUnitManager:true,researchOnly:true});boot.then(()=>postMessage({ready:true}),e=>postMessage({error:String(e)}));return}\n if(m.page!==undefined){const p=pending.get(m.page);pending.delete(m.page);if(m.error)p.reject(Error(m.error));else p.resolve(m.value);return}\n if(m.point)pointJob=m;else job=m;processQueue();\n};\n");
+  if(seq!==id){URL.revokeObjectURL(src);return}
+  const w=worker=new Worker(src,{type:'module'});URL.revokeObjectURL(src);
+  w.onerror=ev=>{status.textContent=ev.message};
+  w.onmessage=async({data:m})=>{
+   if(worker!==w)return;
+   if(m.page!==undefined){try{w.postMessage({page:m.page,value:await sideProvider(m.page)})}catch(e){w.postMessage({page:m.page,error:String(e)})}return}
+   if(m.ready){ready=true;engine.listenRange(true,true);status.textContent='等待战斗开始';if(state.tick)update(state.frame);return}
+   if(m.id&&m.id!==seq)return;
+   if(m.point){
+    if(probing){
+     pendingPoint=null;
+     if(probePos&&matchesPoint(m.point,probePos[0],probePos[2])&&data&&(!m.at||m.at===data.at)){
+      probePool={pool:m.pool||[['权重待核',null]]};lastCell=null;
+     }
+     return
+    }
+    pendingPoint=null;
+    if(data&&data.at===m.at){
+     data.standing={pos:m.point,pool:m.pool||[['权重待核',null]]};lastCell=null;
+    }
+    return
+   }
+   if(m.error){if(current)current.error=m.error;finish('errors');clear();data=null;status.textContent=m.error;return}
+   if(!current)return;
+   Object.assign(current,{at:m.at,calls:m.calls,initMs:m.initMs,forwardMs:m.forwardMs,splitMs:m.totalMs-m.forwardMs-m.initMs});
+   if(m.at>state.tick){
+    const t=performance.now();paint(m);
+    current.firstMs??=Math.round(t-current.start);current.paintMs=(current.paintMs||0)+performance.now()-t;
+    if(m.done)finish('finished');
+   }else{finish('late');clear();data=null;epoch='';status.textContent="本次预演未赶上选招"}
+  };
+  const wasmBytes=await bytes('aiwasm'),snapshotGzip=raw('snapshot');
+  if(w===worker)w.postMessage({init:{metadata,wasmBytes,snapshotGzip},emc:Uint8Array.from(atob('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'),x=>x.charCodeAt(0))},[wasmBytes.buffer,snapshotGzip.buffer]);
+ }
+ $('forecast-title').onclick=()=>{inspect=null;lastCell=null};
+ btn.onclick=()=>box.hidden?open().catch(e=>status.textContent=String(e)):close();
+ return {draw,update,probe};
+}
+const forecast=makeForecast();
+
+const postureButton=$('hunter-posture');
+let wantedDown=false,appliedDown=null;
+function applyPosture(){
+ if(wantedDown===appliedDown||!engine.setDown(wantedDown))return false;
+ appliedDown=wantedDown;
+ postureButton.textContent=appliedDown?'猎人摔倒':'猎人站立';
+ postureButton.setAttribute('aria-pressed',String(appliedDown));
+ return true;
+}
+applyPosture();
+postureButton.onclick=()=>{
+ wantedDown=!wantedDown;
+ // A pending native update will apply the input at its next safe boundary.
+ if(applyPosture()&&state.tick)forecast.update(state.frame,null,true);
+};
+ async function poll(){if(paused){setTimeout(poll,50);return}const started=performance.now();try{const input=pendingInput;pendingInput=undefined;const parts=window.jlgParts,readyForHit=engine.tick>=metadata.startTick,request=readyForHit&&parts.take(),before=request&&engine.partState(),hit=!!request||pendingHits>0&&readyForHit;if(hit&&!request)pendingHits--;state=await engine.advance(input,request||hit);if(hit||state.tick%6===0)parts.update(engine.partState(),before,state.frame);rateCount++;if(performance.now()-rateStart>=1000){rate=rateCount*1000/(performance.now()-rateStart);rateStart=performance.now();rateCount=0}err.textContent='';$('status').textContent=`本机原程序运行中 · 第 ${state.tick} 次更新`;const f=state.frame,combat=engine.combatState();window.jmrObserve?.(f);try{const d=engine.takeDecision();const changed=applyPosture();forecast.update(f,d,hit||changed)}catch(error){console.warn(error)}if(input&&!pendingInput)hunter.splice(0,3,...f.hunter_position);monster.pos.set(f.monster_position[0]-offsets[0],f.monster_position[1]-offsets[1],f.monster_position[2]-offsets[2]);monster.yaw=(f.angle&65535)*Math.PI*2/65536;monster.syncTransform();applyOriginalPose(f);$('stats').textContent=`怪物动作 ${f.action.slice(0,2).join(':')}  脚本组 ${f.group}\n动画 0x${f.motion_index.toString(16)}  帧 ${f.motion_frame.toFixed(1)}（原骨骼）\n距离 ${f.distance.toFixed(1)}  更新耗时 ${(state.tick_seconds*1000).toFixed(1)} ms  实际 ${rate.toFixed(1)} 次/秒\n体力 ${combat.hp} / ${combat.maxHp}  ${combat.enraged?'愤怒':'普通'}
+猎人坐标 ${f.hunter_position.map(x=>x.toFixed(0)).join(', ')}`;setTimeout(poll,Math.max(0,1000/30-(performance.now()-started)))}catch(e){$('status').textContent='原程序运行已停止';err.textContent=e.stack||String(e)}}
+ function draw(now){const dt=Math.min(.1,(now-lastFrame)/1000);lastFrame=now;const dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,dz=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y;if(dx||dz){let l=Math.max(1,Math.hypot(dx,dz)),forward=new THREE.Vector3().subVectors(controls.target,camera.position).setY(0).normalize(),right=new THREE.Vector3(-forward.z,0,forward.x);hunter[0]+=(right.x*dx-forward.x*dz)/l*1750*dt;hunter[2]+=(right.z*dx-forward.z*dz)/l*1750*dt;if(now-lastSend>1000/30){send();lastSend=now}}player.position.set(hunter[0]-offsets[0],hunter[1]-offsets[1]+70,hunter[2]-offsets[2]);const w=canvas.clientWidth,h=canvas.clientHeight;if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.clearViewOffset();camera.updateProjectionMatrix()}const nextTarget=new THREE.Vector3(hunter[0]-offsets[0],70,hunter[2]-offsets[2]),shift=nextTarget.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(nextTarget);controls.update();renderer.render(scene,camera);forecast.draw();requestAnimationFrame(draw)}
+ applyOriginalPose(initial);poll();requestAnimationFrame(draw);
+}catch(e){$('status').textContent='模型初始化失败';err.textContent=e.stack||String(e)}
+</script></body></html>

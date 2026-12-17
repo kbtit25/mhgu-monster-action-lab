@@ -17,3 +17,4 @@ keys/
 extract/
 __pycache__/
 node_modules/
+!docs/**/*.html
