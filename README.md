@@ -1,4 +1,4 @@
-# MHGU AI Lab
+# 怪物行动 Lab · MHGU Monster Action Lab
 
 面向竞速研究的怪物行为实验工具。关注位置、朝向、怒态、前一招和部位状态如何改变下一次动作请求。
 
@@ -61,3 +61,15 @@ export REPORT_DIR="$(mktemp -d)"
 STATIC_ONLY=1 HIT_PARTS=1 FRAMES=36 python3 research/gr/endurance.py
 python3 research/gr/check_parts.py "$REPORT_DIR"
 ```
+
+## 按部位比较受击反应
+
+[超特开局对照](docs/part-reactions.md)使用原程序的受击入口。每个槽独立重置，另跑一次无输入对照，避免前一次硬直影响下一次。原地硬直、倒地等含义需要结合对应怪物的后续动作确认。
+
+```sh
+export REPORT_DIR="$(mktemp -d)"
+EX_ONLY=1 SCAN_AT=2 python3 research/gr/endurance.py
+python3 research/gr/reaction_report.py "$REPORT_DIR"
+```
+
+去掉 EX_ONLY 即按常规长测范围运行。SCAN_AT 表示每次受击前先运行的更新次数。第 200 至 235 步每隔 5 步输入一次百分比伤害。更换种子或时间请换用新的报告目录。回放仍需本地构建产物和所用代码页。

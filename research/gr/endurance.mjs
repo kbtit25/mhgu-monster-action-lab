@@ -25,9 +25,13 @@ if(process.env.STACK_BYTE){
 const trace={m,seed:+seed,ticks:0,pages:[],actions:{},decisions:0,longest:0,offFloor:0}
 try{
  const {createEngine}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))
- const e=await createEngine({metadata,wasmBytes:get('aiwasm'),snapshotGzip:new Uint8Array(s),sideProvider,experimentalUnitManager:true})
+ const e=await createEngine({metadata,wasmBytes:get('aiwasm'),snapshotGzip:new Uint8Array(s),sideProvider,researchOnly:!!process.env.SCAN_AT,experimentalUnitManager:true})
  e.setFlatSeed(+seed);e.setDown(false);e.listenRange(true,true)
  let pos=e.snapshot().monster_position,ground=html.includes('offsets=[initial.monster_position[0],0,')?0:pos[1],last='',n=0,air=0
+ if(process.env.SCAN_AT){
+  const {scan}=await import('./reaction_scan.mjs')
+  await scan(e,+seed,ground,Number(process.env.SCAN_AT),trace)
+ }else{
  const heatTest=process.env.HEAT_SLOT!==undefined
  const slots=process.env.HIT_PARTS||heatTest?e.partState().parts.filter(x=>x.hp>0):null
  if(slots&&process.env.ONLY_SLOT)slots.splice(0,slots.length,...slots.filter(p=>p.id===+process.env.ONLY_SLOT))
@@ -45,6 +49,7 @@ try{
   trace.last=a;trace.ticks++;trace.longest=Math.max(trace.longest,++n)
   air=Math.abs(pos[1]-ground)>1?air+1:0;trace.offFloor=Math.max(trace.offFloor,air)
   if(e.takeDecision())trace.decisions++
+ }
  }
 }catch(e){trace.error=String(e).slice(0,220)}
 console.log(JSON.stringify(trace))
