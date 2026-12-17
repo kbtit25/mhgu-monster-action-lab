@@ -1,8 +1,12 @@
 # 怪物行动 Lab · MHGU Monster Action Lab
 
-**[直接打开全部怪物](https://i.penguinlicker.dpdns.org/ct/)**　·　[烬灭刃](https://i.penguinlicker.dpdns.org/jmr/)　·　[金雷公](https://i.penguinlicker.dpdns.org/jlg/)　·　[下载烬灭刃离线版 HTML，约 46 MB](https://raw.githubusercontent.com/kbtit25/mhgu-monster-action-lab/main/docs/jmr.html)
+## [点击这里直接玩 · Play in browser · ブラウザで遊ぶ](https://kbtit25.github.io/mhgu-monster-action-lab/)
 
-**GitHub Pages**　[怪物行动 Lab](https://kbtit25.github.io/mhgu-monster-action-lab/)（等待启用，暂用上面的在线入口）
+手机、电脑浏览器都能打开，无需安装。可选中文、日本語、English。
+
+**[烬灭刃](https://kbtit25.github.io/mhgu-monster-action-lab/jmr/)**　·　**[金雷公](https://kbtit25.github.io/mhgu-monster-action-lab/jlg/)**　·　[全部 138 个条目](https://kbtit25.github.io/mhgu-monster-action-lab/)　·　[备用入口](https://i.penguinlicker.dpdns.org/ct/)
+
+[下载烬灭刃离线版 HTML，约 46 MB](https://raw.githubusercontent.com/kbtit25/mhgu-monster-action-lab/main/docs/jmr.html)
 
 ## 第一次使用
 
