@@ -18,3 +18,4 @@ extract/
 __pycache__/
 node_modules/
 !docs/**/*.html
+!docs/assets/*.bin
