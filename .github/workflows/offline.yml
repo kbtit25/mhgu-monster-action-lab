@@ -1,0 +1,53 @@
+name: Offline monster HTML
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag
+        required: true
+permissions:
+  contents: write
+concurrency: offline-html
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      SITE: ${{ github.workspace }}/docs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - name: Generate and verify individual HTML files from Pages
+        run: |
+          python3 research/gr/single_release.py offline
+          python3 - <<'PY'
+          import pathlib,json
+          expected={r['file'] for r in json.load(open('docs/catalog.json'))}
+          assert expected and expected=={f.name for f in pathlib.Path('offline').glob('*.html') if f.stat().st_size}
+          PY
+      - name: Publish only after all uploads succeed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          [[ "$TAG" =~ ^v[0-9][0-9.]+$ ]]
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            test "$(gh release view "$TAG" --json isDraft -q .isDraft)" = true
+          else
+            gh release create "$TAG" --verify-tag --draft --title "Monster Action Lab $TAG" --notes "每只怪物一个离线 HTML，包含战斗和动作图鉴。One offline file per monster."
+          fi
+          for file in offline/*.html; do
+            for attempt in 1 2 3 4; do
+              gh release upload "$TAG" "$file" --clobber && break
+              test "$attempt" -lt 4 || exit 1
+              sleep 10
+            done
+          done
+          gh release view "$TAG" --json assets -q '.assets[] | [.name,.size] | @tsv' | sort > remote.tsv
+          find offline -name '*.html' -printf '%f\t%s\n' | sort | diff - remote.tsv
+          gh release edit "$TAG" --draft=false --latest
