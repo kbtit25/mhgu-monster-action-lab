@@ -23,8 +23,9 @@ function splitTest(q,pos,box,draws,exact=false,origins=[]){
  const [a,b,l,h]=box;
  let end=100,weighted=false,checked=false,unsupported=false,cut=null;
  const dist=Math.hypot(...pos.map((x,i)=>x-q.origin[i]));
- if(!exact&&q.tests.some(([op])=>[29,46,22].includes(op))&&q.target.some((x,i)=>Math.abs(x-pos[i])>.01))unsupported=true;
- for(const [op,x,y,n] of q.tests){
+ for(const [op,x,y,entry] of q.tests){
+  const n=entry&65535;
+  if(!exact&&(entry&65536))unsupported=true;
   const code=emc[q.path[n-1]];
   if(op===99)unsupported=true;
   if(op===2){
