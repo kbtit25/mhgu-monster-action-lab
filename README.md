@@ -8,6 +8,8 @@
 
 [鏖魔](https://kbtit25.github.io/mhgu-monster-action-lab/am/) 等 9 个条目可在「思考与出招」查看分支计时。到时只表示计时条件满足，不代表下一招必出。
 
+预判盘：点击右上角的下招查看下下招信息。不同脚本入口分开列出，后续概率取单个站位区域可达到的最高值。
+
 ### 单怪物离线下载
 
 [烬灭刃 HTML](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest/download/ex-jmr.html)　·　[金雷公 HTML](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest/download/ex-jlg.html)　·　[全部下载列表](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest)
