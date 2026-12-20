@@ -6,6 +6,8 @@
 
 **[烬灭刃](https://kbtit25.github.io/mhgu-monster-action-lab/jmr/)**　·　**[金雷公](https://kbtit25.github.io/mhgu-monster-action-lab/jlg/)**　·　[全部 138 个条目](https://kbtit25.github.io/mhgu-monster-action-lab/)
 
+[鏖魔](https://kbtit25.github.io/mhgu-monster-action-lab/am/) 等 9 个条目可在「思考与出招」查看分支计时。到时只表示计时条件满足，不代表下一招必出。
+
 ### 单怪物离线下载
 
 [烬灭刃 HTML](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest/download/ex-jmr.html)　·　[金雷公 HTML](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest/download/ex-jlg.html)　·　[全部下载列表](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest)
