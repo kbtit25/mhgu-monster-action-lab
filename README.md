@@ -10,6 +10,8 @@
 
 预判盘：点击右上角的下招查看下下招信息。不同脚本入口分开列出，后续概率取单个站位区域可达到的最高值。
 
+点击派生详情中的入口可一次性指定下一招，后续由原程序继续判断。此功能通过推进随机流选择入口，用于练习和分析，不验证整局随机序列的自然可达性。
+
 ### 单怪物离线下载
 
 [烬灭刃 HTML](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest/download/ex-jmr.html)　·　[金雷公 HTML](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest/download/ex-jlg.html)　·　[全部下载列表](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest)
