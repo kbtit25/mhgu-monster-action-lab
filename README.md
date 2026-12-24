@@ -12,6 +12,8 @@
 
 点击派生详情中的入口可一次性指定下一招，后续由原程序继续判断。此功能通过推进随机流选择入口，用于练习和分析，不验证整局随机序列的自然可达性。
 
+动作图鉴按首动作展开，默认合并完整 LMT 序列相同的条目。每个动作编号只需命名一次，动作链自动拼接，已有整链别名优先。未预录的入口在首次完整播放后参与合并。
+
 ### 单怪物离线下载
 
 [烬灭刃 HTML](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest/download/ex-jmr.html)　·　[金雷公 HTML](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest/download/ex-jlg.html)　·　[全部下载列表](https://github.com/kbtit25/mhgu-monster-action-lab/releases/latest)

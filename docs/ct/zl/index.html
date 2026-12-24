@@ -202,7 +202,7 @@ const entries=await getCatalog('9871eb483bef9ed94d62d34e513b11a4');
 
 (()=>{const catalogue=entries,button=document.getElementById('jmr-monitor-button'),panel=document.getElementById('jmr-monitor'),current=document.getElementById('jmr-current'),detail=document.getElementById('jmr-detail'),history=document.getElementById('jmr-history');let active=null,lastAction='',events=[],latest=null;
 const aliasKey="zl_action_aliases_v1",defaultAliases={"chain:7:253>7:232":"二连尾砸","chain:7:252":"怒前起跳尾砸","chain:7:249":"直咬","chain:7:248":"磨尾","chain:7:247":"平尾砸","chain:7:246":"尾刺","chain:7:244":"蓄力喷","chain:7:243":"三向喷","chain:7:242":"润喉","chain:7:241":"翘屁股转身","chain:7:240":"逆扫","chain:7:239>7:235":"二连咬","chain:7:238":"怒前突进咬","chain:7:237>7:255":"漂移喷火（左）","chain:7:236>7:254":"漂移喷火（右）","chain:7:234":"顺扫","chain:7:212":"蓄力喷","chain:7:201>7:93":"漂移喷火（左）","chain:7:200>7:92":"漂移喷火（右）","chain:7:135>7:137":"二连尾砸","chain:7:101>7:15":"二连咬","chain:7:34":"侧尾砸（右）","chain:7:20>7:25":"捕食","chain:7:17":"直咬","chain:7:16":"磨尾","chain:7:14":"平尾砸","chain:7:13":"尾刺","chain:7:12":"蓄力喷","chain:7:11":"顺扫","chain:7:10":"蓄力喷","chain:7:9":"三向喷","chain:7:8":"润喉","chain:7:6":"翘屁股转身","chain:7:2":"逆扫","chain:7:1":"怒前突进咬","chain:2:33":"向前踱步","chain:2:32>2:14":"换区用的跑路加二转","chain:2:31":"向前踱步","chain:2:30>7:6":"翘屁股转身三向喷","chain:2:27>1:0":"大后跳","chain:1:20":"润喉","chain:2:17":"后撤转向式微调","chain:2:16":"左跳","chain:2:15":"右跳","chain:1:10":"原地微调","chain:2:9":"瘸腿向前踱步","chain:2:6":"向前踱步","chain:6:5":"钻地换区出来","chain:1:2":"吼","chain:1:1":"没进仇恨的张望","chain:1:0":"疲劳","chain:6:0":"钻地换区","chain:2:33>7:135>7:137":"向前踱步","chain:2:33>2:14>7:34":"向前踱步","chain:2:32":"换区用的跑路加二转","chain:2:30":"翘屁股转身三向喷","chain:2:27":"大后跳","chain:2:17>7:11":"后撤转向式微调","chain:2:17>7:17":"后撤转向式微调"};
-const families=[],variants={"7:253":["chain:7:253>7:232"],"7:252":["chain:7:252"],"7:251":["chain:7:251"],"7:250":["chain:7:250","chain:7:250>7:17"],"7:249":["chain:7:249"],"7:248":["chain:7:248"],"7:247":["chain:7:247"],"7:246":["chain:7:246"],"7:244":["chain:7:244","chain:7:244>7:141>7:142"],"7:243":["chain:7:243"],"7:242":["chain:7:242"],"7:241":["chain:7:241"],"7:240":["chain:7:240"],"7:239":["chain:7:239>7:235"],"7:238":["chain:7:238"],"7:237":["chain:7:237>7:255"],"7:236":["chain:7:236>7:254"],"7:234":["chain:7:234","chain:7:234>7:141>7:142"],"7:225":["chain:7:225>2:60"],"7:224":["chain:7:224>0:0"],"7:218":["chain:7:218>7:219"],"7:216":["chain:7:216>7:217"],"7:212":["chain:7:212","chain:7:212>7:141>7:142"],"7:201":["chain:7:201>7:93"],"7:200":["chain:7:200>7:92"],"7:150":["chain:7:150>7:151"],"7:141":["chain:7:141>7:142"],"7:138":["chain:7:138>7:139"],"7:135":["chain:7:135>7:137"],"7:101":["chain:7:101>7:15"],"7:34":["chain:7:34"],"7:27":["chain:7:27"],"7:20":["chain:7:20>7:25"],"7:18":["chain:7:18","chain:7:18>7:17","chain:7:18>2:58>7:141>7:142"],"7:17":["chain:7:17"],"7:16":["chain:7:16","chain:7:16>7:141>7:142"],"7:14":["chain:7:14"],"7:13":["chain:7:13"],"7:12":["chain:7:12","chain:7:12>7:141>7:142"],"7:11":["chain:7:11","chain:7:11>7:141>7:142"],"7:10":["chain:7:10","chain:7:10>7:141>7:142"],"7:9":["chain:7:9"],"7:8":["chain:7:8"],"7:6":["chain:7:6"],"7:2":["chain:7:2"],"7:1":["chain:7:1"],"7:0":["chain:7:0"],"2:62":["chain:2:62>2:60>2:61"],"2:61":["chain:2:61>2:60"],"2:60":["chain:2:60>2:61>2:60","chain:2:60>1:3","chain:2:60>1:4>1:5"],"2:58":["chain:2:58","chain:2:58>2:32","chain:2:58>7:11","chain:2:58>7:135>7:137","chain:2:58>7:10","chain:2:58>7:2","chain:2:58>7:17","chain:2:58>2:17>0:0","chain:2:58>7:9","chain:2:58>7:201>7:93","chain:2:58>7:141>7:142"],"2:56":["chain:2:56>2:60"],"2:55":["chain:2:55>2:53"],"2:54":["chain:2:54>2:76"],"2:35":["chain:2:35"],"2:34":["chain:2:34>7:101>7:15","chain:2:34>7:1","chain:2:34"],"2:33":["chain:2:33","chain:2:33>7:135>7:137","chain:2:33>2:14>7:34"],"2:32":["chain:2:32>2:14","chain:2:32"],"2:31":["chain:2:31"],"2:30":["chain:2:30>7:6","chain:2:30","chain:2:30>7:150>7:151"],"2:27":["chain:2:27>1:0","chain:2:27"],"1:20":["chain:1:20"],"2:17":["chain:2:17","chain:2:17>2:32","chain:2:17>7:11","chain:2:17>7:17","chain:2:17>0:0"],"2:16":["chain:2:16","chain:2:16>2:17>0:0","chain:2:16>7:141>7:142"],"2:15":["chain:2:15","chain:2:15>2:17>0:0","chain:2:15>2:58>7:10","chain:2:15>7:141>7:142"],"2:14":["chain:2:14","chain:2:14>2:6","chain:2:14>7:11","chain:2:14>7:34","chain:2:14>7:17"],"1:10":["chain:1:10"],"2:9":["chain:2:9"],"2:6":["chain:2:6"],"6:5":["chain:6:5"],"1:4":["chain:1:4>1:5"],"1:3":["chain:1:3"],"1:2":["chain:1:2"],"1:1":["chain:1:1"],"1:0":["chain:1:0"],"13:0":["chain:13:0>13:1"],"6:0":["chain:6:0"]};
+const families={"chain:7:253>7:232":["546,547,548,549"],"chain:7:252":["546,547,548,550"],"chain:7:251":[""],"chain:7:250":["530"],"chain:7:250>7:17":["530,529"],"chain:7:249":["529"],"chain:7:248":["528"],"chain:7:247":["526"],"chain:7:246":["525"],"chain:7:244":["522"],"chain:7:244>7:141>7:142":["522,526,1036,1035,526"],"chain:7:243":["521"],"chain:7:242":["520"],"chain:7:241":["518"],"chain:7:240":["514"],"chain:7:239>7:235":["513,527"],"chain:7:238":["513"],"chain:7:237>7:255":["568,569"],"chain:7:236>7:254":["566,567"],"chain:7:234":["523"],"chain:7:234>7:141>7:142":["523,526,1036,1035,526"],"chain:7:225>2:60":["14"],"chain:7:224>0:0":["1"],"chain:7:218>7:219":[""],"chain:7:216>7:217":[""],"chain:7:212":["522"],"chain:7:212>7:141>7:142":["522,526,1036,1035,526"],"chain:7:201>7:93":["568,569"],"chain:7:200>7:92":["566,567"],"chain:7:150>7:151":[""],"chain:7:141>7:142":["526,1036,1035,526"],"chain:7:138>7:139":["530,1027,1028,1029,549"],"chain:7:135>7:137":["546,547,548,549"],"chain:7:101>7:15":["513,527"],"chain:7:34":["546,547,548,550"],"chain:7:27":["539"],"chain:7:20>7:25":["532,537"],"chain:7:18":["530"],"chain:7:18>7:17":["530,529"],"chain:7:18>2:58>7:141>7:142":["530,12,526,1036,1035,526"],"chain:7:17":["529"],"chain:7:16":["528"],"chain:7:16>7:141>7:142":["528,526,1036,1035,526"],"chain:7:14":["526"],"chain:7:13":["525"],"chain:7:12":["522"],"chain:7:12>7:141>7:142":["522,526,1036,1035,526"],"chain:7:11":["523"],"chain:7:11>7:141>7:142":["523,526,1036,1035,526"],"chain:7:10":["522"],"chain:7:10>7:141>7:142":["522,526,1036,1035,526"],"chain:7:9":["521"],"chain:7:8":["520"],"chain:7:6":["518"],"chain:7:2":["514"],"chain:7:1":["513"],"chain:7:0":["14"],"chain:2:62>2:60>2:61":["21,35,14,6"],"chain:2:61>2:60":["6,7,14"],"chain:2:60>2:61>2:60":["14,6,7,14"],"chain:2:60>1:3":["14,20,793"],"chain:2:60>1:4>1:5":["14,1025,1026"],"chain:2:58":["12"],"chain:2:58>2:32":["12,21,35"],"chain:2:58>7:11":["12,523"],"chain:2:58>7:135>7:137":["12,546,547,548,549"],"chain:2:58>7:10":["12,522"],"chain:2:58>7:2":["12,514"],"chain:2:58>7:17":["12,529"],"chain:2:58>2:17>0:0":["12,17,1"],"chain:2:58>7:9":["12,521"],"chain:2:58>7:201>7:93":["12,568,569"],"chain:2:58>7:141>7:142":["12,526,1036,1035,526"],"chain:2:56>2:60":["9,14"],"chain:2:55>2:53":["14,9"],"chain:2:54>2:76":["14,21,35"],"chain:2:35":[""],"chain:2:34>7:101>7:15":["21,513,527"],"chain:2:34>7:1":["21,513"],"chain:2:34":[""],"chain:2:33":["21,35"],"chain:2:33>7:135>7:137":["21,35,546,547,548,549"],"chain:2:33>2:14>7:34":["21,35,11,546,547,548,550"],"chain:2:32>2:14":["21,35,11"],"chain:2:32":["21,35"],"chain:2:31":["21,35"],"chain:2:30>7:6":["21,35,518"],"chain:2:30":["21,35"],"chain:2:30>7:150>7:151":[""],"chain:2:27>1:0":["27,28,29,8"],"chain:2:27":["27,28,29"],"chain:1:20":["778"],"chain:2:17":["17"],"chain:2:17>2:32":["17,21,35"],"chain:2:17>7:11":["17,523"],"chain:2:17>7:17":["17,529"],"chain:2:17>0:0":["17,1"],"chain:2:16":["16"],"chain:2:16>2:17>0:0":["16,17,1"],"chain:2:16>7:141>7:142":["16,526,1036,1035,526"],"chain:2:15":["15"],"chain:2:15>2:17>0:0":["15,17,1"],"chain:2:15>2:58>7:10":["15,12,522"],"chain:2:15>7:141>7:142":["15,526,1036,1035,526"],"chain:2:14":["14"],"chain:2:14>2:6":["14,21,35"],"chain:2:14>7:11":["14,523"],"chain:2:14>7:34":["14,546,547,548,550"],"chain:2:14>7:17":["14,529"],"chain:1:10":["14"],"chain:2:9":["9"],"chain:2:6":["21,35"],"chain:6:5":["19"],"chain:1:4>1:5":["1025,1026"],"chain:1:3":["20,793"],"chain:1:2":["5"],"chain:1:1":["4"],"chain:1:0":["8"],"chain:13:0>13:1":["14,6"],"chain:6:0":["18"]},variants={"7:253":["chain:7:253>7:232"],"7:252":["chain:7:252"],"7:251":["chain:7:251"],"7:250":["chain:7:250","chain:7:250>7:17"],"7:249":["chain:7:249"],"7:248":["chain:7:248"],"7:247":["chain:7:247"],"7:246":["chain:7:246"],"7:244":["chain:7:244","chain:7:244>7:141>7:142"],"7:243":["chain:7:243"],"7:242":["chain:7:242"],"7:241":["chain:7:241"],"7:240":["chain:7:240"],"7:239":["chain:7:239>7:235"],"7:238":["chain:7:238"],"7:237":["chain:7:237>7:255"],"7:236":["chain:7:236>7:254"],"7:234":["chain:7:234","chain:7:234>7:141>7:142"],"7:225":["chain:7:225>2:60"],"7:224":["chain:7:224>0:0"],"7:218":["chain:7:218>7:219"],"7:216":["chain:7:216>7:217"],"7:212":["chain:7:212","chain:7:212>7:141>7:142"],"7:201":["chain:7:201>7:93"],"7:200":["chain:7:200>7:92"],"7:150":["chain:7:150>7:151"],"7:141":["chain:7:141>7:142"],"7:138":["chain:7:138>7:139"],"7:135":["chain:7:135>7:137"],"7:101":["chain:7:101>7:15"],"7:34":["chain:7:34"],"7:27":["chain:7:27"],"7:20":["chain:7:20>7:25"],"7:18":["chain:7:18","chain:7:18>7:17","chain:7:18>2:58>7:141>7:142"],"7:17":["chain:7:17"],"7:16":["chain:7:16","chain:7:16>7:141>7:142"],"7:14":["chain:7:14"],"7:13":["chain:7:13"],"7:12":["chain:7:12","chain:7:12>7:141>7:142"],"7:11":["chain:7:11","chain:7:11>7:141>7:142"],"7:10":["chain:7:10","chain:7:10>7:141>7:142"],"7:9":["chain:7:9"],"7:8":["chain:7:8"],"7:6":["chain:7:6"],"7:2":["chain:7:2"],"7:1":["chain:7:1"],"7:0":["chain:7:0"],"2:62":["chain:2:62>2:60>2:61"],"2:61":["chain:2:61>2:60"],"2:60":["chain:2:60>2:61>2:60","chain:2:60>1:3","chain:2:60>1:4>1:5"],"2:58":["chain:2:58","chain:2:58>2:32","chain:2:58>7:11","chain:2:58>7:135>7:137","chain:2:58>7:10","chain:2:58>7:2","chain:2:58>7:17","chain:2:58>2:17>0:0","chain:2:58>7:9","chain:2:58>7:201>7:93","chain:2:58>7:141>7:142"],"2:56":["chain:2:56>2:60"],"2:55":["chain:2:55>2:53"],"2:54":["chain:2:54>2:76"],"2:35":["chain:2:35"],"2:34":["chain:2:34>7:101>7:15","chain:2:34>7:1","chain:2:34"],"2:33":["chain:2:33","chain:2:33>7:135>7:137","chain:2:33>2:14>7:34"],"2:32":["chain:2:32>2:14","chain:2:32"],"2:31":["chain:2:31"],"2:30":["chain:2:30>7:6","chain:2:30","chain:2:30>7:150>7:151"],"2:27":["chain:2:27>1:0","chain:2:27"],"1:20":["chain:1:20"],"2:17":["chain:2:17","chain:2:17>2:32","chain:2:17>7:11","chain:2:17>7:17","chain:2:17>0:0"],"2:16":["chain:2:16","chain:2:16>2:17>0:0","chain:2:16>7:141>7:142"],"2:15":["chain:2:15","chain:2:15>2:17>0:0","chain:2:15>2:58>7:10","chain:2:15>7:141>7:142"],"2:14":["chain:2:14","chain:2:14>2:6","chain:2:14>7:11","chain:2:14>7:34","chain:2:14>7:17"],"1:10":["chain:1:10"],"2:9":["chain:2:9"],"2:6":["chain:2:6"],"6:5":["chain:6:5"],"1:4":["chain:1:4>1:5"],"1:3":["chain:1:3"],"1:2":["chain:1:2"],"1:1":["chain:1:1"],"1:0":["chain:1:0"],"13:0":["chain:13:0>13:1"],"6:0":["chain:6:0"]};
 const chainKey=seq=>'chain:'+seq.filter((x,i)=>!i||seq[i-1]!==x).join('>');
 const chainText=id=>id.slice(6).split('>').join(' → ');
 function normalize(raw){
@@ -222,35 +222,64 @@ function stored(){
  if(!data||Array.isArray(data)||typeof data!=='object')throw Error('别名存储格式异常');
  return data;
 }
-function sharedNames(){
- let direct={...defaultAliases};
- try{
-  const saved=normalize(stored());
-  for(const id of Object.keys(defaultAliases)){
-   const req=id.slice(6).split('>')[0];
-   if(id.startsWith('chain:')&&req in saved)delete direct[id];
-  }
-  Object.assign(direct,saved);
- }catch(_){}
- const result={...direct};
- try{for(const [key,entry] of Object.entries(JSON.parse(localStorage.getItem(aliasKey+'_clips_v1')||'{}'))){
-  const req=siteMap[key];if(!req||!entry.stages)continue;
-  const seq=chainKey([req,...entry.stages]),ids=variants[req]??=[];
-  if(!ids.includes(seq))ids.push(seq);
- }}catch{}
- for(const [req,seqs] of Object.entries(variants)){
-  const names=new Set();
-  for(const id of seqs){
-   const name=direct[id]??direct[req]??'';
-   result[id]=name;names.add(name);
-  }
-  // A prediction has only the request, so never choose a branch name arbitrarily.
-  if(names.size===1)result[req]=[...names][0];
-  else if(names.size>1)result[req]=direct[req]||'';
- }
- return result;
+const staticLmt=families;
+const stepsOf=id=>id.slice(6).split('>');
+const stepName=(raw,k)=>(raw[k]??raw['chain:'+k]??'').trim();
+function joinSteps(id,raw){
+ const seq=stepsOf(id);
+ if(seq.length>1&&raw[id]?.trim())return raw[id];
+ if(!seq.some(k=>stepName(raw,k)))return '';
+ const sep=['ja','en'].includes(document.documentElement.lang)?' → ':'接';
+ return seq.map(k=>stepName(raw,k)||k).join(sep)
 }
-
+const peers=new Map();
+function sharedNames(){
+ let saved={};try{saved=normalize(stored())}catch{}
+ const direct={...defaultAliases,...saved}, signatures=new Map();
+ for(const [id,seq] of Object.entries(staticLmt))signatures.set(id,new Set(seq));
+ try{for(const [key,r] of Object.entries(JSON.parse(localStorage.getItem(aliasKey+'_clips_v1')||'{}'))){
+  const req=siteMap[key];if(!req||r.boundary!=='left-script'||!Array.isArray(r.stages))continue;
+  const id=chainKey([req,...r.stages]),ids=variants[req]??=[];
+  if(!ids.includes(id))ids.push(id);
+  if(!signatures.has(id))signatures.set(id,new Set());
+  signatures.get(id).add(r.frames>1&&r.lmt?.length&&r.lmt.every(n=>Number.isInteger(n)&&n>=0&&n<65535)?r.lmt.join(','):'');
+ }}catch{}
+ for(const id of signatures.keys()){
+  const req=stepsOf(id)[0],ids=variants[req]??=[];
+  if(!ids.includes(id))ids.push(id)
+ }
+ const sets=new Map();peers.clear();
+ for(const [id,sig] of signatures){
+  if(sig.size!==1||sig.has(''))continue;
+  const key=[...sig][0];if(!sets.has(key))sets.set(key,[]);
+  sets.get(key).push(id)
+ }
+ for(const ids of sets.values())if(ids.length>1)for(const id of ids)peers.set(id,ids);
+ for(const id of Object.keys(defaultAliases)){
+  if(id.startsWith('chain:')&&!(id in saved)&&stepsOf(id).some(k=>k in saved))delete direct[id]
+ }
+ const result={...direct};
+ for(const [req,seqs] of Object.entries(variants)){
+  result[req]=stepName(direct,req);
+  for(const id of seqs)for(const k of stepsOf(id))result[k]=stepName(direct,k)
+ }
+ function inherit(singles){
+  for(const ids of sets.values()){
+   if(ids.length<2)continue;
+   const names=new Set(ids.filter(id=>result[id]&&!stepsOf(id).some(k=>result[id].includes(k))).map(id=>result[id]));
+   if(names.size!==1)continue;
+   for(const id of ids)if((!result[id]||stepsOf(id).some(k=>result[id].includes(k)))&&(!singles||stepsOf(id).length===1)){
+    result[id]=[...names][0];
+    if(stepsOf(id).length===1)result[id.slice(6)]=result[id]
+   }
+  }
+ }
+ for(const ids of Object.values(variants))for(const id of ids)if(stepsOf(id).length===1)result[id]=stepName(result,id);
+ inherit(true);
+ for(const ids of Object.values(variants))for(const id of ids)result[id]=joinSteps(id,result);
+ inherit(false);
+ return result
+}
 const siteMap=Object.fromEntries(catalogue.map(r=>[r.id,r.request]));
 let latestNames=sharedNames();
 function aliases(){return latestNames}
@@ -258,10 +287,11 @@ function reloadNames(){
  latestNames=sharedNames();paint();
  window.dispatchEvent(new Event('monster-aliases'));
 }
+new MutationObserver(reloadNames).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 window.jmrAliases=aliases;function name(r){const v=aliases()[r.request];return typeof v==='string'&&v.trim()?v.trim():''}
 function label(r,stages){
  const id=chainKey([r.request,...stages]),names=aliases();
- const alias=names[id]??names[r.request];
+ const alias=names[id]??joinSteps(id,names);
  return chainText(id)+(alias?' · '+alias:'');
 }
 function paint(){if(!latest)return;const f=latest.f,a=latest.action,pc=latest.pc;current.toggleAttribute('data-fall',!!f.fallWindow);if(active){current.textContent=label(active.row,active.stages);detail.textContent=`当前阶段 ${a}  ·  动画 0x${f.motion_index.toString(16)}\n脚本指针 ${f.script}  ·  状态 ${f.state}\n${active.row.confirmed?'已对照的阶段链':'脚本入口匹配，阶段与行为边界待确认'}`}else{const v=aliases()[a];current.textContent=`当前动作 ${a}${v?' · '+v:' · 暂无别名'}`;detail.textContent=`动画 0x${f.motion_index.toString(16)}  ·  脚本指针 ${f.script}  ·  状态 ${f.state}`}history.textContent=events.length?'最近动作':'';

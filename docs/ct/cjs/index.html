@@ -202,7 +202,7 @@ const entries=await getCatalog('2c301b9cc9da7254976af6bdb29fbf36');
 
 (()=>{const catalogue=entries,button=document.getElementById('jmr-monitor-button'),panel=document.getElementById('jmr-monitor'),current=document.getElementById('jmr-current'),detail=document.getElementById('jmr-detail'),history=document.getElementById('jmr-history');let active=null,lastAction='',events=[],latest=null;
 const aliasKey="cjs_action_aliases_v1",defaultAliases={};
-const families=[],variants={"2:4":["chain:2:4"],"2:2":["chain:2:2"],"7:113":["chain:7:113"],"7:112":[],"7:109":[],"7:108":[],"7:106":[],"7:105":[],"7:103":[],"7:101":[],"7:100":[],"7:97":[],"7:96":[],"7:95":[],"7:94":[],"7:92":[],"7:90":[],"7:89":[],"7:88":[],"7:87":[],"7:86":[],"7:85":[],"7:84":[],"7:83":[],"7:82":[],"7:81":[],"7:80":[],"7:58":[],"7:57":[],"7:56":[],"7:55":[],"7:20":[],"7:19":[],"7:18":[],"7:17":[],"7:12":[],"7:11":[],"7:10":[],"7:9":[],"7:4":[],"7:3":[],"7:2":[],"2:97":[],"2:92":[],"1:26":[],"1:23":[],"1:22":[],"1:20":[],"1:15":[],"1:14":[],"1:13":[],"2:12":[],"1:10":[],"2:10":[],"2:9":[],"2:8":[],"2:7":[],"2:6":[],"2:5":[],"1:5":[],"2:3":[],"1:3":[],"6:3":[],"1:2":[],"6:2":[],"6:1":[],"1:1":[],"2:1":[],"2:0":[],"6:0":[]};
+const families={"chain:2:4":["8"],"chain:2:2":["12"],"chain:7:113":["548"]},variants={"2:4":["chain:2:4"],"2:2":["chain:2:2"],"7:113":["chain:7:113"],"7:112":[],"7:109":[],"7:108":[],"7:106":[],"7:105":[],"7:103":[],"7:101":[],"7:100":[],"7:97":[],"7:96":[],"7:95":[],"7:94":[],"7:92":[],"7:90":[],"7:89":[],"7:88":[],"7:87":[],"7:86":[],"7:85":[],"7:84":[],"7:83":[],"7:82":[],"7:81":[],"7:80":[],"7:58":[],"7:57":[],"7:56":[],"7:55":[],"7:20":[],"7:19":[],"7:18":[],"7:17":[],"7:12":[],"7:11":[],"7:10":[],"7:9":[],"7:4":[],"7:3":[],"7:2":[],"2:97":[],"2:92":[],"1:26":[],"1:23":[],"1:22":[],"1:20":[],"1:15":[],"1:14":[],"1:13":[],"2:12":[],"1:10":[],"2:10":[],"2:9":[],"2:8":[],"2:7":[],"2:6":[],"2:5":[],"1:5":[],"2:3":[],"1:3":[],"6:3":[],"1:2":[],"6:2":[],"6:1":[],"1:1":[],"2:1":[],"2:0":[],"6:0":[]};
 const chainKey=seq=>'chain:'+seq.filter((x,i)=>!i||seq[i-1]!==x).join('>');
 const chainText=id=>id.slice(6).split('>').join(' → ');
 function normalize(raw){
@@ -222,28 +222,64 @@ function stored(){
  if(!data||Array.isArray(data)||typeof data!=='object')throw Error('别名存储格式异常');
  return data;
 }
-function sharedNames(){
- let direct={...defaultAliases};
- try{Object.assign(direct,normalize(stored()))}catch(_){}
- const result={...direct};
- try{for(const [key,entry] of Object.entries(JSON.parse(localStorage.getItem(aliasKey+'_clips_v1')||'{}'))){
-  const req=siteMap[key];if(!req||!entry.stages)continue;
-  const seq=chainKey([req,...entry.stages]),ids=variants[req]??=[];
-  if(!ids.includes(seq))ids.push(seq);
- }}catch{}
- for(const [req,seqs] of Object.entries(variants)){
-  const names=new Set();
-  for(const id of seqs){
-   const name=direct[id]??direct[req]??'';
-   result[id]=name;names.add(name);
-  }
-  // A prediction has only the request, so never choose a branch name arbitrarily.
-  if(names.size===1)result[req]=[...names][0];
-  else if(names.size>1)result[req]=direct[req]||'';
- }
- return result;
+const staticLmt=families;
+const stepsOf=id=>id.slice(6).split('>');
+const stepName=(raw,k)=>(raw[k]??raw['chain:'+k]??'').trim();
+function joinSteps(id,raw){
+ const seq=stepsOf(id);
+ if(seq.length>1&&raw[id]?.trim())return raw[id];
+ if(!seq.some(k=>stepName(raw,k)))return '';
+ const sep=['ja','en'].includes(document.documentElement.lang)?' → ':'接';
+ return seq.map(k=>stepName(raw,k)||k).join(sep)
 }
-
+const peers=new Map();
+function sharedNames(){
+ let saved={};try{saved=normalize(stored())}catch{}
+ const direct={...defaultAliases,...saved}, signatures=new Map();
+ for(const [id,seq] of Object.entries(staticLmt))signatures.set(id,new Set(seq));
+ try{for(const [key,r] of Object.entries(JSON.parse(localStorage.getItem(aliasKey+'_clips_v1')||'{}'))){
+  const req=siteMap[key];if(!req||r.boundary!=='left-script'||!Array.isArray(r.stages))continue;
+  const id=chainKey([req,...r.stages]),ids=variants[req]??=[];
+  if(!ids.includes(id))ids.push(id);
+  if(!signatures.has(id))signatures.set(id,new Set());
+  signatures.get(id).add(r.frames>1&&r.lmt?.length&&r.lmt.every(n=>Number.isInteger(n)&&n>=0&&n<65535)?r.lmt.join(','):'');
+ }}catch{}
+ for(const id of signatures.keys()){
+  const req=stepsOf(id)[0],ids=variants[req]??=[];
+  if(!ids.includes(id))ids.push(id)
+ }
+ const sets=new Map();peers.clear();
+ for(const [id,sig] of signatures){
+  if(sig.size!==1||sig.has(''))continue;
+  const key=[...sig][0];if(!sets.has(key))sets.set(key,[]);
+  sets.get(key).push(id)
+ }
+ for(const ids of sets.values())if(ids.length>1)for(const id of ids)peers.set(id,ids);
+ for(const id of Object.keys(defaultAliases)){
+  if(id.startsWith('chain:')&&!(id in saved)&&stepsOf(id).some(k=>k in saved))delete direct[id]
+ }
+ const result={...direct};
+ for(const [req,seqs] of Object.entries(variants)){
+  result[req]=stepName(direct,req);
+  for(const id of seqs)for(const k of stepsOf(id))result[k]=stepName(direct,k)
+ }
+ function inherit(singles){
+  for(const ids of sets.values()){
+   if(ids.length<2)continue;
+   const names=new Set(ids.filter(id=>result[id]&&!stepsOf(id).some(k=>result[id].includes(k))).map(id=>result[id]));
+   if(names.size!==1)continue;
+   for(const id of ids)if((!result[id]||stepsOf(id).some(k=>result[id].includes(k)))&&(!singles||stepsOf(id).length===1)){
+    result[id]=[...names][0];
+    if(stepsOf(id).length===1)result[id.slice(6)]=result[id]
+   }
+  }
+ }
+ for(const ids of Object.values(variants))for(const id of ids)if(stepsOf(id).length===1)result[id]=stepName(result,id);
+ inherit(true);
+ for(const ids of Object.values(variants))for(const id of ids)result[id]=joinSteps(id,result);
+ inherit(false);
+ return result
+}
 const siteMap=Object.fromEntries(catalogue.map(r=>[r.id,r.request]));
 let latestNames=sharedNames();
 function aliases(){return latestNames}
@@ -251,10 +287,11 @@ function reloadNames(){
  latestNames=sharedNames();paint();
  window.dispatchEvent(new Event('monster-aliases'));
 }
+new MutationObserver(reloadNames).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 window.jmrAliases=aliases;function name(r){const v=aliases()[r.request];return typeof v==='string'&&v.trim()?v.trim():''}
 function label(r,stages){
  const id=chainKey([r.request,...stages]),names=aliases();
- const alias=names[id]??names[r.request];
+ const alias=names[id]??joinSteps(id,names);
  return chainText(id)+(alias?' · '+alias:'');
 }
 function paint(){if(!latest)return;const f=latest.f,a=latest.action,pc=latest.pc;current.toggleAttribute('data-fall',!!f.fallWindow);if(active){current.textContent=label(active.row,active.stages);detail.textContent=`当前阶段 ${a}  ·  动画 0x${f.motion_index.toString(16)}\n脚本指针 ${f.script}  ·  状态 ${f.state}\n${active.row.confirmed?'已对照的阶段链':'脚本入口匹配，阶段与行为边界待确认'}`}else{const v=aliases()[a];current.textContent=`当前动作 ${a}${v?' · '+v:' · 暂无别名'}`;detail.textContent=`动画 0x${f.motion_index.toString(16)}  ·  脚本指针 ${f.script}  ·  状态 ${f.state}`}history.textContent=events.length?'最近动作':'';
